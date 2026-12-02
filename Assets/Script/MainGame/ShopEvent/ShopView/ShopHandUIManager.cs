@@ -13,6 +13,8 @@ public class ShopHandUIManager : MonoBehaviour, IHandUIStateManager
     [SerializeField] private float doubleClickTime = 0.3f; // 雙擊時間閾值（秒）
     private float lastClickTime = 0f;
 
+    // 滾輪檢測變數
+    [SerializeField] private float scrollThreshold = 0.05f; // 滾輪閾值
     private bool _isInitialized = false;
 
     private HandDisplayMode _currentMode = HandDisplayMode.Centered;
@@ -74,6 +76,7 @@ public class ShopHandUIManager : MonoBehaviour, IHandUIStateManager
         if (!_isInitialized) return;
 
         HandleDoubleClick();
+        HandleScrollWheel();
     }
 
 
@@ -91,6 +94,28 @@ public class ShopHandUIManager : MonoBehaviour, IHandUIStateManager
             lastClickTime = Time.time;
         }
     }
+    private void HandleScrollWheel()
+    {
+        float scrollDelta = Input.GetAxis("Mouse ScrollWheel");
+
+        // 避免微小震動觸發
+        if (Mathf.Abs(scrollDelta) > scrollThreshold)
+        {
+            if (scrollDelta > 0)
+            {
+                // 向上滾動：設定為 Centered
+                _currentMode = HandDisplayMode.Centered;
+                _handCardContainer.SetHandMode(_currentMode);
+            }
+            else
+            {
+                // 向下滾動：設定為 BottomRight
+                _currentMode = HandDisplayMode.BottomRight;
+                _handCardContainer.SetHandMode(_currentMode);
+            }
+        }
+    }
+
 
     public void ToggleHandMode()
     {

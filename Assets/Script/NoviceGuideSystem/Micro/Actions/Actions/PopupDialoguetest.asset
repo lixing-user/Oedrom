@@ -16,20 +16,24 @@ MonoBehaviour:
   - speaker: {fileID: 11400000, guid: a4480f420e45c634daa0dec9fe5b7bb1, type: 2}
     emotion: 0
     content: "\u5582\u5582~\uFF1F\u807D\u5F97\u5230\u55CE\uFF1F"
-    anchor: 3
+    anchor: 5
+    size: 1
     pauseAfterThisLine: 0
   - speaker: {fileID: 11400000, guid: 81aea06fad86aa54f8460e7faea9602d, type: 2}
     emotion: 0
     content: "\u6211\u6628\u5929\u665A\u4E0A\u505A\u4E86\u4E00\u500B\u5922\uFF0C\u9192\u4F86\u9084\u662F\u5F88\u611F\u52D5\u3002"
-    anchor: 3
+    anchor: 2
+    size: 0
     pauseAfterThisLine: 0
   - speaker: {fileID: 11400000, guid: 9331a4f5fa421eb4db22bc3808f4000a, type: 2}
     emotion: 0
     content: "\u554A\u554A\u554A\u5435\u6B7B\u4E86\uFF01"
     anchor: 2
+    size: 0
     pauseAfterThisLine: 0
   - speaker: {fileID: 11400000, guid: a4480f420e45c634daa0dec9fe5b7bb1, type: 2}
     emotion: 0
     content: "\u3002\u3002\u3002"
     anchor: 3
+    size: 0
     pauseAfterThisLine: 0

@@ -40,6 +40,7 @@ public class TutorialStepRunner : MonoBehaviour
 
     void OnDestroy()
     {
+        _microContext.Global.TutorialOverrideService?.ClearRestrictions();
         _signalBus?.Unsubscribe<PlayTutorialSequenceSignal>(BeginSequence);
         _signalBus?.Unsubscribe<SceneTransitionCompletedSignal>(OnSceneTransitionCompleted);
         _signalBus?.Unsubscribe<BattleResetCompletedSignal>(OnBattleResetCompleted);
@@ -104,6 +105,8 @@ public class TutorialStepRunner : MonoBehaviour
 
     IEnumerator RunSequence(string sequenceId, TutorialStep[] steps)
     {
+        _microContext.Global.TutorialOverrideService?.ClearRestrictions();
+
         for (int i = 0; i < steps.Length; i++)
         {
             TutorialStep currentStep = steps[i];

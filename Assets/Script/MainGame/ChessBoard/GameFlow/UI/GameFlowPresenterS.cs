@@ -53,14 +53,12 @@ public class GameFlowPresenterS : MonoBehaviour
         _signalBus.Subscribe<TurnChangedSignal>(OnTurnChanged);
         _signalBus.Subscribe<FlowChangedSignal>(OnFlowChanged);
         _signalBus.Subscribe<GameStartedSignal> (OnGameStarted);
-        //_signalBus.Subscribe<GameEndedSignal>(OnBattleEnded);
     }
     private void UnsubscribeFromSignals()
     {
         _signalBus.Unsubscribe<TurnChangedSignal>(OnTurnChanged);
         _signalBus.Unsubscribe<FlowChangedSignal>(OnFlowChanged);
         _signalBus.Unsubscribe<GameStartedSignal> (OnGameStarted);
-        //_signalBus.Unsubscribe<GameEndedSignal> (OnBattleEnded);
     }
     #endregion
 
@@ -77,14 +75,10 @@ public class GameFlowPresenterS : MonoBehaviour
     {
         _currentTeam = signal.CurrentTurn;
 
-        string turnText = _flowText.GetTurnText(signal.CurrentTurn);
-        _view.UpdateTurnState(signal.CurrentTurn, turnText);
-
-        string popupText = signal.CurrentTurn == Team.White
-            ? _flowText.GetText("your_turn")
-            : _flowText.GetText("enemy_turn");
-
-        _view.ShowTransitionPopup(popupText, FlowTransitionType.TurnChange);
+        _view.UpdateTurnState(signal.CurrentTurn, _flowText.GetTurnText(signal.CurrentTurn));
+        _view.ShowTransitionPopup(
+            _flowText.GetTurnPopupText(signal.CurrentTurn),
+            FlowTransitionType.TurnChange);
     }
 
     private void OnFlowChanged(FlowChangedSignal signal)
@@ -99,26 +93,10 @@ public class GameFlowPresenterS : MonoBehaviour
             _view.ShowTransitionPopup(flowText, FlowTransitionType.TurnChange);
         }
     }
-
-    //private void OnBattleEnded(GameEndedSignal signal)
-    //{
-
-    //}
     #endregion
 
     #region Helper Methods
 
-    private bool ShowFlowPopup(GameFlow phase)
-    {
-        return phase switch
-        {
-            GameFlow.Setup => true,
-            GameFlow.PlayerTurn => true,
-            GameFlow.EnemyTurn => true,
-            GameFlow.Resolution => true,
-            GameFlow.GameEnd => true,
-            _ => false
-        };
-    }
+    private bool ShowFlowPopup(GameFlow phase) => phase == GameFlow.Setup;
     #endregion
 }

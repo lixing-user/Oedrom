@@ -29,5 +29,10 @@ MonoBehaviour:
   cgSprites:
   - cgName: CG_Dark
     sprite: {fileID: -1371611340, guid: 785d25007f59cd4408b3cf01eb208ca6, type: 3}
+  - cgName: CG_Goddess
+    sprite: {fileID: 21300000, guid: 37e07b1bd28380b4f9cbfa0fc8bd564c, type: 3}
+  initialBgm: 
+  bgmClips: []
+  sfxClips: []
   phaseSequence: 01000000
   nextChapter: {fileID: 11400000, guid: c53175aae504c2241b1a686173970d31, type: 2}

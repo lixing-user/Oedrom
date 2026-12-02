@@ -7,12 +7,12 @@ public class TargetFlagView : MonoBehaviour
     private Tween _floatingTween;
 
     // 定義 Zenject 的 MemoryPool
-    public class Pool : MonoMemoryPool<Transform, TargetFlagView>
+    public class Pool : MonoMemoryPool<Transform, float, TargetFlagView>
     {
-        protected override void Reinitialize(Transform parent, TargetFlagView flag)
+        protected override void Reinitialize(Transform parent, float height, TargetFlagView flag)
         {
             flag.transform.SetParent(parent);
-            flag.transform.localPosition = new Vector3(0, 2.5f, 0); // 在棋子頭頂
+            flag.transform.localPosition = new Vector3(0, height, 0); // 在棋子頭頂
             flag.transform.localRotation = Quaternion.identity;
             flag.PlaySpawnAnimation();
         }
@@ -25,9 +25,10 @@ public class TargetFlagView : MonoBehaviour
 
         // 上下浮動待機動畫
         _floatingTween?.Kill();
-        _floatingTween = transform.DOLocalMoveY(2.8f, 1f)
+        _floatingTween = transform.DOLocalMoveY(0.8f, 1f)
             .SetLoops(-1, LoopType.Yoyo)
-            .SetEase(Ease.InOutSine);
+            .SetEase(Ease.InOutSine)
+            .SetRelative(true);
     }
 
     public void Despawn(Pool pool)

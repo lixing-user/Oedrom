@@ -3,6 +3,9 @@ using Zenject;
 
 public class GeneralBattleInstaller : MonoInstaller
 {
+    [Header("遊戲設定參數")]
+    [SerializeField] private BoardAudioProfile _audioProfile;
+
     public override void InstallBindings()
     {
         #region Camera Control
@@ -10,13 +13,22 @@ public class GeneralBattleInstaller : MonoInstaller
         Container.BindInterfacesAndSelfTo<CameraInputService>().AsSingle();
         #endregion
 
+        #region Audio System
+        Container.BindInstance(_audioProfile);
+        Container.BindInterfacesAndSelfTo<BoardAudioPresenter>().AsSingle().NonLazy();
+        #endregion
+
         #region UI Elements
         // 主遊戲介面綁定
+        Container.Bind<OptionPanel>().FromComponentInHierarchy().AsSingle();
         Container.Bind<OptionPanelHandler>().FromComponentInHierarchy().AsSingle();
         Container.Bind<SettingButtonView>().FromComponentInHierarchy().AsSingle();
 
         Container.Bind<GuidePanelView>().FromComponentInHierarchy().AsSingle();
         Container.BindInterfacesAndSelfTo<GuidePanelPresenter>().AsSingle();
+
+        Container.Bind<IFlowPresentation>().To<GameFlowViewS>().FromComponentInHierarchy().AsSingle();
+        Container.Bind<GameFlowPresenterS>().FromComponentInHierarchy().AsSingle();
 
         // 資源容器介面綁定
         BindResourceContainer<SupplyContainer>("SupplyContainer");

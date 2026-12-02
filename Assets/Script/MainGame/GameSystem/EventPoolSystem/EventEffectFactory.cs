@@ -40,19 +40,17 @@ public class EventEffectFactory
             { EventEffectType.ResourceChange,        CreateResourceChangeEffect },
             { EventEffectType.ResourceModifier,      CreateResourceModifierEffect },
             
-            // 獨立的複雜 Effect 可以直接在這裡 new
             { EventEffectType.DynamicResourceChange, config => new DynamicResourceChangeEffect(
                 config.targetResource, config.sourceResource, config.flatAmount, config.percentAmount) },
 
             { EventEffectType.StatusEffect, config => new ApplyStatusEffect(config.duration) },
 
             { EventEffectType.DeckEffect, config => new AddCardEffect(config.targetPieceType, config.targetTeam, (int)config.flatAmount, config.randomPool.pieces) },
+            { EventEffectType.RemoveCardEffect, config => new RemoveCardEffect(config.targetPieceType, (int)config.flatAmount, config.percentAmount) },
 
             { EventEffectType.CombatModifier,config => new ApplyCombatModifierEffect(config.combatModifierType, config.duration)},
 
             { EventEffectType.TriggerBattle,config => new TriggerBattleEffect(config.targetBattleType, config.targetBattleId)}
-            // 未來擴充例如：
-            // { EventEffectType.TriggerBattle, config => new TriggerBattleEffect() },
         };
     }
 

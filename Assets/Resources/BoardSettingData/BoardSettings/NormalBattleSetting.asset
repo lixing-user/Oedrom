@@ -17,7 +17,8 @@ MonoBehaviour:
     BoardSizeY: 6
     GridSpacing: 2
     BoardCenter: {x: 0, y: 0, z: 0}
-    TileVisualSize: 0.95
+    PieceVisualSize: 0.75
+    TileVisualSize: 1.5
     YOffset: 0.25
     DragOffset: 1.25
     TileMaterial: {fileID: 2100000, guid: 4562392ee283f45309d05bcc52adc74c, type: 2}

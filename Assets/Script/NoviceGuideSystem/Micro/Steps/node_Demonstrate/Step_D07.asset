@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: Step_D07
   m_EditorClassIdentifier: Assembly-CSharp::TutorialStep
   stepId: Step_D007Cmd
-  objective: "\u570B\u738B\u79FB\u52D5\u6559\u5B78\u2014\u2014\u5468\u570D8\u683C"
+  objective: "\u68CB\u5B50\u4ECB\u7D39\u2014\u2014\u570B\u738B"
   _actionsOnStart:
-  - {fileID: 11400000, guid: bdc7c8f6e40ab5a42803c58766d20b48, type: 2}
-  - {fileID: 11400000, guid: 4936afa93276fcd45969ec0482f9e1a2, type: 2}
-  - {fileID: 11400000, guid: 90762f4dee646254da5d698e641670dc, type: 2}
-  - {fileID: 11400000, guid: 979e5679850a1e2418441ec8d6bd24e3, type: 2}
+  - {fileID: 11400000, guid: 0525ebb38cad51d48934c1ffd8336575, type: 2}
+  - {fileID: 11400000, guid: 2f8403d070d0b6f49a7e6e029401833f, type: 2}
+  - {fileID: 11400000, guid: a26d40ef7aa344f4494b5bd60127a8ed, type: 2}
+  - {fileID: 11400000, guid: 965e66d176cfc874a91085c48c9ba5b7, type: 2}
   _completionConditions:
-  - {fileID: 11400000, guid: 953106c6e7a0d1f4fb0bb14e97c1cfe2, type: 2}
+  - {fileID: 11400000, guid: a9c2ae3057457d84f9a1e6bd73de7773, type: 2}
   _failureConditions: []
   _actionsOnCompletion:
   - {fileID: 11400000, guid: 34b272cf684f32842ab1067c5ed74925, type: 2}

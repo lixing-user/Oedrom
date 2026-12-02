@@ -31,10 +31,12 @@ public class BoardCPresenter : MonoBehaviour
 
     private void BindViewEvents()
     {
+        _view.OnStartGameClicked += OnStartGameRequest;
         _view.OnBackMainGameRequest += OnExitBattleRequest;
     }
     private void UnbindViewEvents()
     {
+        _view.OnStartGameClicked -= OnStartGameRequest;
         _view.OnBackMainGameRequest -= OnExitBattleRequest;
     }
 
@@ -44,9 +46,17 @@ public class BoardCPresenter : MonoBehaviour
         var sessionData = _battleContextHolder.CurrentBattle;
         if (sessionData == null) return;
 
+        Debug.Log($"[BoardCPresenter] 戰鬥結束，勝利方: {signal.WinnerTeam}, 發送 BattleResolveSignal 並顯示結算 UI");
         _view.ShowMGFScenePanel();
     }
 
+    private void OnStartGameRequest()
+    {
+        Debug.Log("[BoardCPresenter] 開始遊戲按鈕被點擊，發送佈陣確認的 Signal");
+        // 當玩家點擊開始遊戲按鈕時，發送開始遊戲的 Signal，再收起佈陣介面
+        _signalBus.Fire<DeploymentConfirmedSignal>();
+        _view.HideSetupPanel();
+    }
 
     private void OnExitBattleRequest()
     {
@@ -75,14 +85,14 @@ public class BoardCPresenter : MonoBehaviour
             WinnerTeam = winner,
             BattleType = sessionData.BattleType
         });
-
-        //_signalBus.Fire(new SceneReactivatedSignal("NormalBattle"));
     }
 
 
     private void InitializeUIFromService()
     {
         if (_moveCounter == null) return;
+
+        _view.ShowSetupPanel();
 
         // 告訴 View 生成最大數量的 Token
         _view.InitializeTokens(_moveCounter.MaxMoves);

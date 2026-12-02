@@ -1,10 +1,16 @@
-using TMPro;
 using DG.Tweening;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
+public interface IFlowPresentation
+{
+    Task WaitUntilBannersIdleAsync();
+}
 
-public class GameFlowViewS : MonoBehaviour
+public class GameFlowViewS : MonoBehaviour, IFlowPresentation
 {
     #region Properties
     [Header("Flow State Display")]
@@ -15,10 +21,7 @@ public class GameFlowViewS : MonoBehaviour
 
 
     [Header("Transition Popup")]
-    [SerializeField] private GameObject _transitionPopup;
-    [SerializeField] private TextMeshProUGUI _transitionText;
-    [SerializeField] private CanvasGroup _transitionCanvasGroup;
-    [SerializeField] private float _popupDuration = 2f;
+    [SerializeField] private SlidePopup _transitionPopup;
 
 
     [Header("GameEnd Popup")]
@@ -26,10 +29,38 @@ public class GameFlowViewS : MonoBehaviour
     [SerializeField] private CanvasGroup _endTransitionCanvasGroup;
     [SerializeField] private float _endPopupDuration = 4f;
 
-    private Sequence _currentAnimation;
+    private readonly Queue<string> _turnQueue = new Queue<string>();
+    private bool _isPlayingBanner;
+
+    // 給外部 await「所有 banner 播完」用
+    private TaskCompletionSource<bool> _idleSource;
+    #endregion
+
+    #region Unity Lifecycle
+    private void Awake()
+    {
+        if (_transitionPopup == null)
+        {
+            Debug.LogError("[GameFlowViewS] 請在 Inspector 指定 _transitionPopup。", this);
+            return;
+        }
+
+        _transitionPopup.Stop();
+    }
+
+    private void OnDestroy()
+    {
+        // 場景卸載時 popup 的 tween 會被 SetLink 殺掉，onFinished 不會被呼叫，
+        // 這裡主動放行等待中的 await，避免狀態機永遠卡住。
+        _turnQueue.Clear();
+        _isPlayingBanner = false;
+        CompleteIdle();
+    }
     #endregion
 
     #region Public Methods (由 Presenter 調用)
+
+    #region 測試用
     /// <summary>
     /// 更新回合狀態顯示
     /// </summary>
@@ -59,6 +90,7 @@ public class GameFlowViewS : MonoBehaviour
             //_phaseStateText.transform.DOLocalMoveX(0, 0.3f).SetEase(Ease.OutBack);
         }
     }
+    #endregion
 
     /// <summary>
     /// 顯示轉換提示彈窗
@@ -67,50 +99,50 @@ public class GameFlowViewS : MonoBehaviour
     {
         if (_transitionPopup == null) return;
 
-        // 停止之前的動畫
-        _currentAnimation?.Kill();
-
-        // 設置文字
-        if (_transitionText != null)
-        {
-            _transitionText.text = message;
-        }
-
-        // 取得 RectTransform 用於位置動畫
-        RectTransform rectTransform = _transitionPopup.GetComponent<RectTransform>();
-        Vector2 startPos = new Vector2(Screen.width, 0); // 從右側滑入
-        Vector2 centerPos = Vector2.zero;
-
-        // 動畫序列
-        _currentAnimation = DOTween.Sequence()
-            .OnStart(() => {
-                _transitionPopup.SetActive(true);
-                _transitionCanvasGroup.alpha = 0;
-                rectTransform.anchoredPosition = startPos;
-            })
-            // 快速滑入 + 淡入（0.3秒）
-            .Append(rectTransform.DOAnchorPos(centerPos, 0.3f).SetEase(Ease.OutQuad))
-            .Join(_transitionCanvasGroup.DOFade(1f, 0.3f))
-            // 短暫停留（0.8秒）
-            .AppendInterval(0.8f)
-            // 快速滑出 + 淡出（0.3秒）
-            .Append(rectTransform.DOAnchorPos(new Vector2(-Screen.width, 0), 0.3f).SetEase(Ease.InQuad))
-            .Join(_transitionCanvasGroup.DOFade(0f, 0.3f))
-            .OnComplete(() => _transitionPopup.SetActive(false));
+        _turnQueue.Enqueue(message);
+        if (!_isPlayingBanner) PlayNextBanner();
     }
 
-    public void ShowBattleResultScreen()
+    /// <summary>
+    /// 等到佇列內所有 banner 都播完。沒有 banner 在播時會立刻完成。
+    /// 給狀態機使用，例如 EnemyTurnStateS 進入後先 await 這個，再讓 AI 走棋。
+    /// </summary>
+    public Task WaitUntilBannersIdleAsync()
     {
+        if (!_isPlayingBanner && _turnQueue.Count == 0)
+            return Task.CompletedTask;
 
+        if (_idleSource == null)
+        {
+            // RunContinuationsAsynchronously：避免 await 後的程式碼
+            // 在 DOTween 的 OnComplete 裡同步執行（ChangeState 重入）
+            _idleSource = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+        }
+
+        return _idleSource.Task;
     }
     #endregion
 
     #region Private Methods
-
-    private void OnDestroy()
+    private void PlayNextBanner()
     {
-        // 清理動畫
-        //_currentAnimation?.Kill();
+        if (_turnQueue.Count == 0)
+        {
+            _isPlayingBanner = false;
+            CompleteIdle();
+            return;
+        }
+
+        _isPlayingBanner = true;
+        _transitionPopup.Play(_turnQueue.Dequeue(), PlayNextBanner);
+    }
+
+    private void CompleteIdle()
+    {
+        var source = _idleSource;
+        _idleSource = null;
+        source?.TrySetResult(true);
     }
     #endregion
 }

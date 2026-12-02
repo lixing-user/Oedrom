@@ -32,9 +32,22 @@ public interface IGameQueryFacade
 
 public class NullFlowFacade : IFlowFacade
 {
+    private readonly IBoardInputHandler _boardInputHandler;
+
+    public NullFlowFacade(IBoardInputHandler boardInputHandler)
+    {
+        _boardInputHandler = boardInputHandler;
+    }
+
     // 輸入控制接口實現（空方法）
-    public void EnableAllInput() { }
-    public void DisableAllInput() { }
+    public void EnableAllInput() 
+    {
+        _boardInputHandler.SetBoardInputEnabled(true);
+    }
+    public void DisableAllInput() 
+    {
+        _boardInputHandler.SetBoardInputEnabled(false);
+    }
     public void EnableCardInput() { }
     public void DisableCardInput() { }
     public void EnableBoardInput() { }

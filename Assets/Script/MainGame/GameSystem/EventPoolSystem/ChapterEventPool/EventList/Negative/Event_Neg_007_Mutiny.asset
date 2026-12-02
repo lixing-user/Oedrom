@@ -88,7 +88,7 @@ MonoBehaviour:
       flatAmount: 0
       percentAmount: -30
       duration: 0
-    - effectType: 5
+    - effectType: 8
       targetResource: 0
       sourceResource: 0
       targetPieceType: 0

@@ -13,30 +13,42 @@ public enum InputState
 // Interface層：接收玩家輸入（第一步）
 public class BoardInputHandler : IBoardInputHandler, ITickable
 {
+    private readonly ITutorialOverrideService _tutorialOverride;
+    private const string TutorialLockKey = "BoardInput";
+    private bool _flowEnabled = true;        // 只給 facade 寫
+    private bool _tutorialLockApplied;
+
+
+
     private readonly IBoardInputService _service;
     private readonly ICoordinateConverter _coordinateConverter;
-    //private readonly BoardSettings _settings;
 
     private readonly LayerMask _raycastLayers;
     private readonly Camera _camera;
 
+    private bool IsTutorialLocked =>
+    _tutorialOverride != null && _tutorialOverride.IsFeatureLocked(TutorialLockKey);
+
     public bool HasActiveBoardInput => _service.HasActivePieceOperation();
 
-    public bool IsBoardInputEnabled { get; private set; } = true;
+    public bool IsBoardInputEnabled => _flowEnabled && !IsTutorialLocked;
 
-    public BoardInputHandler(IBoardInputService service, ICoordinateConverter converter)
+    public void SetBoardInputEnabled(bool enabled) => _flowEnabled = enabled;
+
+
+    public BoardInputHandler(
+        IBoardInputService service,
+        ICoordinateConverter converter,
+         [InjectOptional] ITutorialOverrideService tutorialOverride)
     {
         _service = service;
         _coordinateConverter = converter;
+        _tutorialOverride = tutorialOverride;
         _raycastLayers = LayerMask.GetMask("Tiles", "Hover", "Highlight", "Standby", "Pieces");
         _camera = Camera.main;
     }
 
-    public void SetBoardInputEnabled(bool enabled)
-    {
-        IsBoardInputEnabled = enabled;
-        Debug.Log($"[BoardInputHandler] 棋盤輸入: {(enabled ? "開啟" : "關閉")}");
-    }
+
 
     public void ForceReset()
     {
@@ -46,6 +58,13 @@ public class BoardInputHandler : IBoardInputHandler, ITickable
 
     public void Tick()
     {
+        bool locked = IsTutorialLocked;
+        if (locked != _tutorialLockApplied)
+        {
+            _tutorialLockApplied = locked;
+            if (locked) _service.ForceCancelAll();   // 只在教學鎖上鎖的瞬間清除，含檢視
+        }
+
         if (!IsBoardInputEnabled) return;
 
         DrawDebugRay();

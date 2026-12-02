@@ -77,16 +77,11 @@ public class PieceViewRegistry : IPieceViewRegistry
         // 1. 還原位置 (抵銷 0.75f 的偏移)
         Vector3 worldPos = GetWorldPosition(boardPos.X, boardPos.Y);
 
-        view.SetPosition(worldPos);
-
         // 2. 還原面向 (Rotation)
-        // 這裡假設你的預設面向是 Quaternion.identity，
-        // 如果你有分黑白陣營的預設面向，請在這裡判斷 (例如：白棋朝前，黑棋朝後)
-        float targetYRotation = (view.GetTeam() == Team.White) ? 0f : 180f;
+        view.SetPosition(worldPos);
+        view.RefreshFacing();
 
-        view.transform.rotation = Quaternion.Euler(0, targetYRotation, 0);
-
-        Debug.Log($"[PieceViewRegistry] 已將 {view.GetTeam()} 陣營的 {view.GetModelId()} 重置。座標:({boardPos.X},{boardPos.Y}) / Rotation Y:{targetYRotation}");
+        Debug.Log($"[PieceViewRegistry] 已將 {view.GetTeam()} 陣營的 {view.GetModelId()} 重置。座標:({boardPos.X},{boardPos.Y})");
     }
 
     public IEnumerable<PieceID> GetAllRegisteredIds()

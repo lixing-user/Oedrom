@@ -1,7 +1,5 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
-using UnityEngine;
 using Zenject;
 
 public struct QuestDisplayData
@@ -34,23 +32,39 @@ public class QuestTrackerPresenter : IInitializable, IDisposable
     // 核心邏輯：向 Manager 拿資料，翻譯後餵給 View
     private void UpdateView()
     {
-        var activeQuests = _questManager.ActiveQuests;
+        var mainQuest = _questManager.ActiveQuests
+         .Where(q => q.questType == QuestType.StoryMain || q.questType == QuestType.ExplorationMain)
+         .OrderBy(q => q.questType)
+         .FirstOrDefault();
 
-        // 1. 處理主線
-        var mainQuest = activeQuests
-            .OrderBy(q => q.questType)
-            .FirstOrDefault(q => q.questType == QuestType.StoryMain || q.questType == QuestType.ExplorationMain);
-
-        if (mainQuest != null)
-        {
-            string title = $"[{(mainQuest.questType == QuestType.StoryMain ? "主線" : "探索")}] {mainQuest.questId}";
-            string objective = FormatConditions(mainQuest.completionConditions);
-            _view.SetMainQuestDisplay(true, title, objective);
-        }
-        else
+        if (mainQuest == null)
         {
             _view.SetMainQuestDisplay(true, "[自由探索中]", "在棋盤世界中尋找異常點或前進線索。");
+            return;
         }
+
+        var data = new QuestDisplayData
+        {
+            QuestId = mainQuest.questId,
+            Type = mainQuest.questType,
+            TitleText = $"[{(mainQuest.questType == QuestType.StoryMain ? "主線" : "探索")}] {mainQuest.displayTitle}",
+            ObjectiveText = BuildObjective(mainQuest)
+        };
+        _view.SetMainQuestDisplay(true, data.TitleText, data.ObjectiveText);
+    }
+
+    private string BuildObjective(QuestSO quest)
+    {
+        // 優先使用設計師寫好的短句
+        if (!string.IsNullOrEmpty(quest.trackerObjective))
+            return quest.trackerObjective;
+
+        // fallback：組合條件描述，最多顯示 2 條
+        var lines = quest.completionConditions
+            .Select(c => c.GetObjectiveText())
+            .Where(s => !string.IsNullOrEmpty(s))
+            .Take(2);
+        return string.Join("\n", lines);
     }
 
     // 單一職責：專門把 ConditionSO 翻譯成人類語言

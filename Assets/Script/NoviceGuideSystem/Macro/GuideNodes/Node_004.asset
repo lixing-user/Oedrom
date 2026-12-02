@@ -14,8 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OnboardingNodeSO
   questId: Quest_04
   questType: 0
+  displayTitle: "\u904A\u6232\u6A5F\u523601"
+  trackerObjective: "\u5B78\u7FD2\u7E3D\u9AD4\u6230\u5834\u7684\u90E8\u5C6C\u8207\u884C\u52D5\u65B9\u5F0F"
   unlockConditions:
   - {fileID: 11400000, guid: 3ac8e9775315e564d9b6bb7e52e7f49b, type: 2}
+  - {fileID: 11400000, guid: ac986bce9ade02741a4f84add8ea463a, type: 2}
   actionsOnStart:
   - {fileID: 11400000, guid: b6c8d35d8c567124e8e0b069e15ea2a1, type: 2}
   - {fileID: 11400000, guid: b440287f59724324991762bb89f573ac, type: 2}

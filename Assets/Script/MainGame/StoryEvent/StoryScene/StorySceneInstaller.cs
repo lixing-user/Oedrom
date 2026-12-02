@@ -5,11 +5,15 @@ public class StorySceneInstaller : MonoInstaller
 {
     public override void InstallBindings()
     {
-        Container.Bind<IStoryView>().To<StoryLayoutView>().FromComponentInHierarchy().AsSingle();
+        Container.BindInterfacesAndSelfTo<StoryLayoutView>().FromComponentInHierarchy().AsSingle();
         Container.Bind<IStoryPresenter>().To<StoryLayoutPresenter>().FromComponentInHierarchy().AsSingle();
+        Container.Bind<StoryStage>().AsSingle();
+        Container.Bind<StoryAudio>().AsSingle();
+        Container.Bind<StoryPlayer>().AsSingle();
 
         Container.BindInterfacesAndSelfTo<DialogueService>().AsSingle();
         Container.BindInterfacesAndSelfTo<StorySpriteService>().AsSingle();
+
 
         Container.Bind<StoryStateMachine>().FromComponentInHierarchy().AsSingle();
         Container.Bind<StoryPhaseFacade>().FromComponentInHierarchy().AsSingle();

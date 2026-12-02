@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Queen
   m_EditorClassIdentifier: 
   type: 5
-  defaultIcon: {fileID: 550256652, guid: 87deb70042ed88645a7f30c6626ff25d, type: 3}
+  defaultIcon: {fileID: 21300000, guid: 87deb70042ed88645a7f30c6626ff25d, type: 3}
   baseCost: 1000
   prefab3D: {fileID: 8538581361995463157, guid: 5f58ff39e55af4db791863c233a8a7f1, type: 3}
   prefab2D: {fileID: 1982254965240803114, guid: fd8307126a622bc45b68686841b01eb4, type: 3}

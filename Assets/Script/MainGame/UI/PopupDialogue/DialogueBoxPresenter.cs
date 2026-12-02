@@ -40,7 +40,7 @@ public class DialogueBoxPresenter : MonoBehaviour
     private void OnLineChanged(int index)
     {
         var line = _manager.GetCurrentLine();
-        _view.Show(line.avatarSprite, line.characterName, line.content, line.anchor);
+        _view.Show(line.avatarSprite, line.characterName, line.content, line.anchor, line.size);
     }
 
     private void OnDialogueCompleted() => _view.Hide();

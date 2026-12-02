@@ -16,10 +16,12 @@ MonoBehaviour:
   - speaker: {fileID: 11400000, guid: cf8e851864496944e82b33749f2289d7, type: 2}
     emotion: 0
     content: "\u65B0\u90E8\u7F72\u7684\u68CB\u5B50\u53EF\u4EE5\u7ACB\u5373\u958B\u59CB\u884C\u52D5\u3002"
-    anchor: 3
+    anchor: 5
+    size: 1
     pauseAfterThisLine: 0
   - speaker: {fileID: 11400000, guid: cf8e851864496944e82b33749f2289d7, type: 2}
     emotion: 0
     content: "\u63A5\u4E0B\u4F86\uFF0C\u8B93\u9A0E\u5175\u524D\u9032\u5230\u9810\u5B9A\u5730\u9EDE\u5427\uFF01"
-    anchor: 3
+    anchor: 5
+    size: 1
     pauseAfterThisLine: 0

@@ -14,3 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PreviewMoveCondition
   TargetPosition: {x: 4, y: 3}
   ExpectedPieceType: 3
+  LockToSourcePiece: 1
+  SourcePosition: {x: 2, y: 2}

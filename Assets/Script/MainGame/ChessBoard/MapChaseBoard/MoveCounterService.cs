@@ -10,6 +10,7 @@ public interface IMoveCounterService
     void Increment();
     bool CanMove();
     bool IsExceeded();
+    bool IsWithinLimit();
 }
 
 public class MoveCounterService : IMoveCounterService, IEventHandler<PieceMovedEvent>, IInitializable, IDisposable
@@ -17,7 +18,7 @@ public class MoveCounterService : IMoveCounterService, IEventHandler<PieceMovedE
     private readonly IEventHandlerRegistry _registry;
     private readonly SignalBus _signalBus;
 
-    public int MaxMoves { get; private set; } = 3;  //  新手教學暫時設定為 Mate in 3
+    public int MaxMoves { get; private set; } = 4;  //  新手教學暫時設定為 Mate in 3
     public int CurrentMoves { get; private set; } = 0;
 
     #region Initialize
@@ -59,16 +60,12 @@ public class MoveCounterService : IMoveCounterService, IEventHandler<PieceMovedE
     {
         CurrentMoves++;
         _signalBus.Fire(new MoveCountChangedSignal(CurrentMoves, MaxMoves));  // → UI動畫
-
-        //if (CurrentMoves >= MaxMoves)
-        //{
-        //    _signalBus.Fire(new MoveLimitExceededSignal());  // → EndGameFlow
-        //}
     }
     #endregion
 
     public bool CanMove() => CurrentMoves < MaxMoves;
     public bool IsExceeded() => CurrentMoves >= MaxMoves;
+    public bool IsWithinLimit() => CurrentMoves <= MaxMoves;
 }
 
 #region Signals

@@ -16,6 +16,7 @@ MonoBehaviour:
   questType: 0
   unlockConditions:
   - {fileID: 11400000, guid: 2201084ce83513f4eba1b910fa7ed350, type: 2}
+  - {fileID: 11400000, guid: ac986bce9ade02741a4f84add8ea463a, type: 2}
   actionsOnStart:
   - {fileID: 11400000, guid: ecfd4af327cf04445ac83d5d194a02e8, type: 2}
   - {fileID: 11400000, guid: 167aa1493458a4f4999885afc0d6375f, type: 2}

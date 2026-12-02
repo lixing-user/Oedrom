@@ -20,8 +20,9 @@ public class ChaseBattleInstaller : MonoInstaller
         Container.BindInterfacesAndSelfTo<MoveCounterService>().AsSingle();
         #endregion
 
-        Container.DeclareSignal<MoveCountChangedSignal>();
-       
+        Container.DeclareSignal<MoveCountChangedSignal>().OptionalSubscriber();
+        Container.DeclareSignal<DeploymentConfirmedSignal>().OptionalSubscriber();
+
         #region Null Object
         Container.Bind<ICardInputManager>().To<NullCardInput>().AsSingle();
 

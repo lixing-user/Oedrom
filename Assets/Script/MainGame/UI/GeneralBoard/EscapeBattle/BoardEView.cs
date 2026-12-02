@@ -1,6 +1,6 @@
 using DG.Tweening;
+using TMPro;
 using UnityEngine;
-using UnityEngine.Experimental.GlobalIllumination;
 using UnityEngine.UI;
 
 public class BoardEView : MonoBehaviour
@@ -12,6 +12,8 @@ public class BoardEView : MonoBehaviour
     [Header("UI 元件綁定")]
     [SerializeField] private GameObject _TimerBarPrefab; 
     [SerializeField] private Image _TimerBarPrefabImage;
+    [SerializeField] private TMP_Text _timerText;
+    private int _lastDisplayedSeconds = -1;
 
     [Header("Resolution")]
     [SerializeField] private PanelView EndGamePanel;
@@ -29,36 +31,73 @@ public class BoardEView : MonoBehaviour
     [SerializeField] private float _normalIntensity = 100.0f;   // 遊戲開始時的正常亮度
     [SerializeField] private float _lightFadeDuration = 0.4f; // 燈光漸變時間
 
+    [Header("Setup Panel Slide")]
+    [SerializeField] private float _slideDistance = 1200f;
+    [SerializeField] private float _slideDuration = 0.35f;
+    [SerializeField] private Ease _slideEase = Ease.InBack;
+    private RectTransform _setupRect;
+    private Vector2 _setupOriginPos;
+    private Tween _setupSlideTween;
+    private bool _isSetupHiding;
 
     public event System.Action OnStartGameClicked;
     public event System.Action OnEndGameRequest;
 
+    #region Unity Lifecycle
+    private void Awake()
+    {
+        _setupRect = setupPanel.GetComponent<RectTransform>();
+        _setupOriginPos = _setupRect.anchoredPosition;
+    }
     private void Start()
     {
-        startGameButton.OnClicked += () => OnStartGameClicked?.Invoke();
-        EndGameButton.OnClicked += () => OnEndGameRequest?.Invoke();
+        startGameButton.OnClicked += HandleStartGameClicked;
+        EndGameButton.OnClicked += HandleEndGameClicked;
 
         // 2. 複製一份 Shader 材質，避免改到全域材質，並確保預設隱藏
         EnsureHaloMaterial();
     }
     private void OnDestroy()
     {
-        startGameButton.OnClicked -= () => OnStartGameClicked?.Invoke();
-        EndGameButton.OnClicked -= () => OnEndGameRequest?.Invoke();
+        startGameButton.OnClicked -= HandleStartGameClicked;
+        EndGameButton.OnClicked -= HandleEndGameClicked;
+        _setupSlideTween?.Kill();
     }
+
+    private void HandleStartGameClicked()
+    {
+        if (_isSetupHiding) return;
+        OnStartGameClicked?.Invoke();
+    }
+
+    private void HandleEndGameClicked()
+    {
+        OnEndGameRequest?.Invoke();
+    }
+    #endregion
 
     #region Setup Panel
     public void ShowSetupPanel()
     {
+        _setupSlideTween?.Kill();
+        _isSetupHiding = false;
+        _setupRect.anchoredPosition = _setupOriginPos;
+
         setupPanel.Show();
         PlayEntranceShrinkEffect();
         SetSetupLighting();
     }
     public void HideSetupPanel()
     {
+        _isSetupHiding = true;
         PlayClickRadiateEffect();
-        setupPanel.Hide();
         SetBattlefieldLighting();
+
+        _setupSlideTween?.Kill();
+        _setupSlideTween = _setupRect
+            .DOAnchorPosX(_setupOriginPos.x - _slideDistance, _slideDuration)
+            .SetEase(_slideEase)
+            .OnComplete(() => setupPanel.Hide());
     }
 
     // --- 光環 Shader 特效實作 ---
@@ -104,6 +143,8 @@ public class BoardEView : MonoBehaviour
     #region Timer Countdown
     public void InitializeTimerBar()
     {
+        _lastDisplayedSeconds = -1;
+
         if (_TimerBarPrefabImage != null)
         {
             _TimerBarPrefabImage.fillAmount = 1f;
@@ -112,6 +153,11 @@ public class BoardEView : MonoBehaviour
         {
             Debug.LogError("[BoardEView] 在生成的計時條上找不到 Image 元件！請檢查 Prefab。");
         }
+
+        if (_timerText != null)
+        {
+            _timerText.color = Color.white;
+        }
     }
 
 
@@ -119,20 +165,30 @@ public class BoardEView : MonoBehaviour
     {
         if (_TimerBarPrefabImage == null || duration <= 0f) return;
 
+        float clampedTime = Mathf.Max(0f, remainingTime);
         // 計算剩餘時間的比例 (會得到 0.0 ~ 1.0 的浮點數)
-        float fillRatio = remainingTime / duration;
+        float fillRatio = Mathf.Clamp01(clampedTime / duration);
+        bool isWarning = fillRatio <= 0.2f;
 
-        // 更新 UI 的 Fill Amount 數值
-        _TimerBarPrefabImage.fillAmount = fillRatio;
-
-        // (額外視覺優化) 當時間剩下不到 20% 時，可以讓計時條變成紅色警告玩家
-        if (fillRatio <= 0.2f)
+        // 1. 更新進度條
+        if (_TimerBarPrefabImage != null)
         {
-            _TimerBarPrefabImage.color = Color.red;
+            _TimerBarPrefabImage.fillAmount = fillRatio;
+            _TimerBarPrefabImage.color = isWarning ? Color.red : Color.white;
         }
-        else
+
+        // 2. 更新文字顯示 (只在秒數變化時更新)
+        if (_timerText != null)
         {
-            _TimerBarPrefabImage.color = Color.white; // 預設顏色
+            int displaySeconds = Mathf.CeilToInt(clampedTime);
+            if (displaySeconds != _lastDisplayedSeconds)
+            {
+                _lastDisplayedSeconds = displaySeconds;
+                _timerText.text = displaySeconds.ToString();
+                // 若想加上單位可改為：_timerText.text = $"{displaySeconds}s";
+            }
+
+            _timerText.color = isWarning ? Color.red : Color.white;
         }
     }
 

@@ -25,6 +25,11 @@ public class AIService : IAIService
             // 1. 【攔截點】：檢查是否有教學強制指令
             if (_overrideService != null && _overrideService.TryGetForcedAIMove(out string forcedMove))
             {
+                if (forcedMove == "skip_turn")
+                {
+                    Debug.Log("[AIService] 教學指定跳過回合");
+                    return AIMovement.NoLegalMoves();   // 或新增專用的 AIMovement.Skipped()
+                }
                 Debug.Log($"[AIService] 執行教學強制腳本步: {forcedMove}");
                 return await SubmitMoveToGameLoop(forcedMove);
             }

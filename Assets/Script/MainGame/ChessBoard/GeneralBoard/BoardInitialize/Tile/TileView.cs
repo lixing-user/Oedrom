@@ -1,115 +1,134 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 using Zenject;
 
 public class TileView : MonoBehaviour
 {
-    [SerializeField] private GameObject _hoverIndicator;
+    [Header("子物件")]
+    [SerializeField] private Transform _visual;            // 新 prefab
+    [SerializeField] private GameObject _hoverIndicator;   // 沿用的 indicator
+
+    [Header("模型原生尺寸（scale=1 時的 XZ 邊長）")]
+    [SerializeField] private float _visualNativeSize = 1f;
+    [SerializeField] private float _hoverSizeRatio = 1f;
+
+    [Header("Collider")]
+    [SerializeField] private float _colliderHeight = 1f;
 
     public TilePosition Position { get; private set; }
 
     [Inject] private BoardSettings _settings;
-    [Inject] private ITilePositionCalculator _positionCalculator;
     [Inject] private BoardDimensions _dimensions;
 
-    private MeshFilter _meshFilter;
-    private MeshRenderer _meshRenderer;
-    private BoxCollider _collider;
 
-    private Vector3 _bounds;
+    private BoxCollider _collider;
+    private Vector3 _visualBaseScale;
+    private Vector3 _hoverBaseScale;
+    private float _visualMeasuredSize = 1f;
+    private float _hoverMeasuredSize = 1f;
+
 
     private void Awake()
     {
-        _meshFilter = GetComponent<MeshFilter>();
-        _meshRenderer = GetComponent<MeshRenderer>();
         _collider = GetComponent<BoxCollider>();
+
+        foreach (var r in GetComponentsInChildren<Renderer>(true))
+        {
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            r.lightProbeUsage = LightProbeUsage.Off;
+            r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+        }
+
+        // 在改動 scale 之前，先記下 prefab 的原始 scale 與實際尺寸
+        _visualBaseScale = _visual.localScale;
+        _visualMeasuredSize = MeasureSizeXZ(_visual);
 
         if (_hoverIndicator != null)
         {
+            _hoverBaseScale = _hoverIndicator.transform.localScale;
+            _hoverMeasuredSize = MeasureSizeXZ(_hoverIndicator.transform);
             _hoverIndicator.SetActive(false);
         }
+
+        // 常態隱身（同時會停用子物件上的 Collider）
+        _visual.gameObject.SetActive(false);
     }
 
-    //由 Factory 調用
     [Inject]
     public void Construct(TilePosition position, Vector3 localPosition)
     {
         Position = position;
         transform.localPosition = localPosition;
-
         gameObject.name = $"Tile_{position.X}_{position.Y}";
-        gameObject.layer = LayerMask.NameToLayer("Tiles");
+        gameObject.layer = LayerMask.NameToLayer("Tiles");   // root 固定 Tiles
     }
 
-    private void Start()
+    private void Start() => ApplySize();
+
+    private void ApplySize()
     {
-        GenerateMesh(_bounds);
-        gameObject.layer = LayerMask.NameToLayer("Tiles");
-        SyncIndicatorSize();
-    }
-
-    private void GenerateMesh(Vector3 bounds)
-    {
-        Mesh mesh = new Mesh();
-
-       // 應用高度到頂點
-        Vector3[] vertices = _positionCalculator.CalculateTileVertices(Position.X, Position.Y);
-
-        mesh.vertices = vertices;
-        mesh.triangles = new int[] { 0, 1, 2, 1, 3, 2 };
-        mesh.RecalculateNormals();
-
-        _meshFilter.mesh = mesh;
-        _meshRenderer.material = _settings.TileMaterial;
-
-
-        Bounds meshBounds = mesh.bounds;
-
-        _collider.size = new Vector3(
-            _dimensions.GridSpacing,
-            meshBounds.size.y + 1.0f,  // 使用實際高度 + 緩衝值
-            _dimensions.GridSpacing
-        );
-        //_collider.size = new Vector3(
-        //    _settings.TileVisualSize,
-        //    meshBounds.size.y + 1.0f,
-        //    _settings.TileVisualSize
-        //);
-
-        _collider.center = meshBounds.center;// center 相對於 TileView 的本地原點
-    }
-
-
-    private void SyncIndicatorSize()
-    {
-        if (_hoverIndicator == null) return;
-
-        // 取得設定中的格子大小
-        //float size = _dimensions.GridSpacing;
         float size = _settings.TileVisualSize;
 
-        // 根據你使用的 3D 物件類型，調整 Scale：
+        // 等比縮放：不受旋轉影響，模型比例也不會變
+        _visual.localScale = _visualBaseScale * (size / _visualMeasuredSize);
 
-        // 【情況 A】如果你用的是 Quad (平躺的，Rotation X=90)：
-        // Quad 的原始大小是 1x1，所以 X 和 Y 放大 size 倍，Z 維持 1
-        //_hoverIndicator.transform.localScale = new Vector3(size, size, 1f);
+        if (_hoverIndicator != null)
+            _hoverIndicator.transform.localScale =
+                _hoverBaseScale * (size * _hoverSizeRatio / _hoverMeasuredSize);
 
-        // 【情況 B】如果你用的是 3D Cube，或是自己做的平面模型 (沒有旋轉，平躺在 XZ 面)：
-        // _hoverIndicator.transform.localScale = new Vector3(size, 0.01f, size);
-
-        // 【情況 C】如果你用的是 Unity 的 Plane：
-        // Plane 的預設大小是 10x10，所以要除以 10
-        _hoverIndicator.transform.localScale = new Vector3(size / 10f, 1f, size / 10f);
+        _collider.size = new Vector3(_dimensions.GridSpacing, _colliderHeight, _dimensions.GridSpacing);
+        _collider.center = Vector3.zero;
     }
 
+    // 量出子樹在 Tile 本地座標下的 XZ 邊長（不需要物件啟用，也不受 Board 縮放影響）
+    private float MeasureSizeXZ(Transform target)
+    {
+        Matrix4x4 toTile = transform.worldToLocalMatrix;
+        bool found = false;
+        Bounds total = default;
+
+        foreach (var mf in target.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (mf.sharedMesh == null) continue;
+
+            Bounds b = mf.sharedMesh.bounds;
+            Matrix4x4 m = toTile * mf.transform.localToWorldMatrix;
+
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = b.center + new Vector3(
+                    (i & 1) == 0 ? -b.extents.x : b.extents.x,
+                    (i & 2) == 0 ? -b.extents.y : b.extents.y,
+                    (i & 4) == 0 ? -b.extents.z : b.extents.z);
+
+                Vector3 p = m.MultiplyPoint3x4(corner);
+                if (!found) { total = new Bounds(p, Vector3.zero); found = true; }
+                else total.Encapsulate(p);
+            }
+        }
+
+        float size = found ? Mathf.Max(total.size.x, total.size.z) : 0f;
+        if (size < 0.0001f)
+        {
+            Debug.LogWarning($"[TileView] 量不到 {target.name} 的尺寸，改用 1", this);
+            return 1f;
+        }
+        return size;
+    }
+
+
+    public void SetHighlight(bool on)
+    {
+        if (_visual.gameObject.activeSelf != on)
+            _visual.gameObject.SetActive(on);
+    }
 
     public void SetHoverState(bool isHovering)
     {
         if (_hoverIndicator != null && _hoverIndicator.activeSelf != isHovering)
-        {
             _hoverIndicator.SetActive(isHovering);
-        }
     }
 
-
-    public class Factory : PlaceholderFactory<TilePosition, Vector3, TileView>{}
+    public class Factory : PlaceholderFactory<TilePosition, Vector3, TileView> { }
 }

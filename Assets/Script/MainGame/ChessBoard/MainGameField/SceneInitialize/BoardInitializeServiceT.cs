@@ -14,8 +14,10 @@ public class BoardInitializeServiceT : IBoardInitializationServiceT
     [Inject] private readonly IBoardQueryService _boardQuery;
 
     [Inject] private readonly ITerrainTypeClassifier _terrainClassifier;
+    [Inject] private readonly ITerrainMaterialService _terrainMaterialService;
     [Inject] private readonly IBoardTileGenerator _tileGenerator; // Infrastructure
-    [Inject] private readonly ILandmarkSpawner _landmarkSpawner; 
+    [Inject] private readonly ILandmarkSpawner _landmarkSpawner;
+    [Inject] private readonly ITerrainPrefabSpawner _terrainPrefabSpawner;
     [Inject] private readonly IPieceSpawner _pieceSpawner;
 
 
@@ -48,7 +50,8 @@ public class BoardInitializeServiceT : IBoardInitializationServiceT
 
         // 2. 生成地形類型
         yield return SpawnTerrainTile();
-        
+        _terrainMaterialService.UpdateTerrainMap();
+
         // 3. 生成地標
         yield return SpawnLandmarks();
 
@@ -132,6 +135,9 @@ public class BoardInitializeServiceT : IBoardInitializationServiceT
                 // 添加到聚合根
                 _gameBoard.AddTile(tile);
                 terrainTiles.Add(tile);
+
+                // 生成對應的 Prefab 視覺物件
+                _terrainPrefabSpawner.SpawnPrefab(terrain, x, y);
 
                 Debug.Log($"Tile({x},{y}): Y={height:F2} → {terrain}");
             }

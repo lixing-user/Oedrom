@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 827e114e8c81ebf4f8b87d3aa52fe5ed, type: 3}
+  m_Name: MGF_TerrainPrefab
+  m_EditorClassIdentifier: Assembly-CSharp::TerrainVisualConfig
+  mappings:
+  - terrainType: 1
+    prefabs:
+    - {fileID: 3891600116518866340, guid: 1ae439c12860a1b47a0faf10a7818e58, type: 3}
+    - {fileID: 7100483753442112854, guid: aa96fb369a9f485469112c08adf30af4, type: 3}
+    spawnChance: 1
+  - terrainType: 2
+    prefabs:
+    - {fileID: 2123333930256775256, guid: dcb7446568462964cb04d7b79a13e9da, type: 3}
+    - {fileID: 1183858973107517964, guid: 75e0e9c37229603489f281f56be67b24, type: 3}
+    spawnChance: 1

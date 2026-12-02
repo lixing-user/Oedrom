@@ -22,4 +22,5 @@ MonoBehaviour:
   _failureConditions: []
   _actionsOnCompletion:
   - {fileID: 11400000, guid: 34b272cf684f32842ab1067c5ed74925, type: 2}
+  - {fileID: 11400000, guid: e837632661fe0384e8539fbba5171103, type: 2}
   _actionsOnFailure: []

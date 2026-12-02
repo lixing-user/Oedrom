@@ -42,7 +42,7 @@ public class CoinContainer : MonoBehaviour
     {
         if (coinText != null)
         {
-            coinText.text = $"ª÷¿ú: {Mathf.FloorToInt(currentCoin)}";
+            coinText.text = $"{Mathf.FloorToInt(currentCoin)}";
         }
     }
 }

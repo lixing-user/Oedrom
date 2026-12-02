@@ -8,6 +8,7 @@ public interface IBoardInputService
 {
     void ProcessInput(InputData inputData);
     void ForceCancel();
+    void ForceCancelAll(); // 只給教學鎖用
 
     InputState GetCurrentState();
     bool HasActivePieceOperation(); // 是否有棋子操作進行中
@@ -25,6 +26,7 @@ public class BoardInputService : IBoardInputService
 {
     [Inject] private readonly IGameBoard _repository;
     [InjectOptional] private readonly IStandbyZone _standbyZone;
+    [InjectOptional] private readonly ITutorialOverrideService _tutorialOverride;
 
     [Inject] private readonly ICoordinateConverter _coordinateConverter;
     [Inject] private readonly IBoardVisualizer _tileVisualizer;
@@ -152,6 +154,13 @@ public class BoardInputService : IBoardInputService
             ResetInput(); // 內部已經包含清除選取、消除預覽與高光
             OnSelectionCanceled?.Invoke(); // 確保廣播取消事件
         }
+    }
+
+    public void ForceCancelAll()
+    {
+        ResetInput(); // CancelSelection（清選取、預覽、高光）+ ClearInspection（關檢視面板）
+        _tileVisualizer.RemoveHoverTile();
+        _lastHoverPosition = null;
     }
     #endregion
 
@@ -418,6 +427,13 @@ public class BoardInputService : IBoardInputService
             ResetInput();
             return;
         }
+        if (_tutorialOverride != null &&
+    _tutorialOverride.IsMoveRestricted(new Vector2Int(targetPos.X, targetPos.Y)))
+        {
+            Debug.Log($"[Input] 教學限制:不允許移動到 {targetPos}");
+            ResetInput();   // 清掉拖曳預覽、棋子回原位;持久高光不受影響
+            return;
+        }
 
         PieceID movingPiece = _selectedPieceId;
         PiecePosition originPos = _selectedPieceOrigin;
@@ -466,6 +482,7 @@ public class BoardInputService : IBoardInputService
         {
             if (_lastHoverPosition.HasValue)
             {
+                _tileVisualizer.RemoveHoverTile();
                 _lastHoverPosition = null;
             }
             return;
@@ -488,14 +505,6 @@ public class BoardInputService : IBoardInputService
 
     private void UpdateDragState(InputData inputData)
     {
-        if (inputData.HitTilePosition != null)
-        {
-            // 將 TilePosition 轉換為 Vector2Int
-            var hitVector2Int = new Vector2Int(inputData.HitTilePosition.X, inputData.HitTilePosition.Y);
-            _tileVisualizer.UpdateHoverTiles(hitVector2Int);
-            //Debug.Log($"Hover Tile Position: {inputData.HitTilePosition}");
-        }
-
         if (inputData.IsMouseDown)
         {
             _pickTime = Time.time;

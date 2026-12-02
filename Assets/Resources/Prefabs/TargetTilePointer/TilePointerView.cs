@@ -30,6 +30,11 @@ public class TilePointerView : MonoBehaviour
         _floatingTween = transform.DOMoveY(startY + 0.3f, 0.8f)
             .SetLoops(-1, LoopType.Yoyo)
             .SetEase(Ease.InOutSine);
+
+        // ­ì¦a½wºC±ÛÂà
+        transform.DORotate(new Vector3(0, 360, 0), 5f, RotateMode.FastBeyond360)
+            .SetLoops(-1)
+            .SetEase(Ease.Linear);
     }
 
     public void Despawn(Pool pool)

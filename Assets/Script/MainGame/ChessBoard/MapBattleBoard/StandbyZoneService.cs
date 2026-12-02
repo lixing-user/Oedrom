@@ -26,7 +26,7 @@ public class StandbyZoneService : IInitializable, IDisposable
     public void Initialize()
     {
         _signalBus.Subscribe<StandbyZoneUpdatedSignal>(OnStandbyZoneUpdated);
-        _signalBus.Subscribe<PieceRemovedSignal>(OnPieceRemoved);
+        _signalBus.Subscribe<PieceRemovalPresentedSignal>(OnPieceRemovalPresented);
         _signalBus.Subscribe<PieceRestoredSignal>(OnPieceRestored);
         _signalBus.Subscribe<FeatureLockChangedSignal>(OnFeatureLockChanged);
 
@@ -37,7 +37,7 @@ public class StandbyZoneService : IInitializable, IDisposable
     public void Dispose()
     {
         _signalBus.TryUnsubscribe<StandbyZoneUpdatedSignal>(OnStandbyZoneUpdated);
-        _signalBus.TryUnsubscribe<PieceRemovedSignal>(OnPieceRemoved);
+        _signalBus.TryUnsubscribe<PieceRemovalPresentedSignal>(OnPieceRemovalPresented);
         _signalBus.TryUnsubscribe<PieceRestoredSignal>(OnPieceRestored);
         _signalBus.TryUnsubscribe<FeatureLockChangedSignal>(OnFeatureLockChanged);
     }
@@ -74,7 +74,7 @@ public class StandbyZoneService : IInitializable, IDisposable
         }
     }
 
-    private void OnPieceRemoved(PieceRemovedSignal signal)
+    private void OnPieceRemovalPresented(PieceRemovalPresentedSignal signal)
     {
         if (signal.Mode == CaptureMode.ToStandby)
         {

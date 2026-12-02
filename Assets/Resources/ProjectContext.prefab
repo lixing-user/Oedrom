@@ -77,6 +77,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   audioMixer: {fileID: 24100000, guid: e832f92ebc4b9094ba7c962be3819064, type: 2}
+  gameMusicProfile: {fileID: 0}
   questDatabase: {fileID: 11400000, guid: 053d9d2c218ca4e4893601a956cf6ef1, type: 2}
 --- !u!114 &3938288381536556950
 MonoBehaviour:

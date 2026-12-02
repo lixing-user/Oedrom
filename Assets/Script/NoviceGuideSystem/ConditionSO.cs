@@ -5,6 +5,9 @@ using UnityEngine;
 public abstract class MacroConditionSO : ScriptableObject
 {
     public abstract bool IsConditionMet(ProjectGameActionContext context);
+
+    [SerializeField] private string objectiveText;  // 設計師填寫的玩家向文字
+    public virtual string GetObjectiveText() => objectiveText;
 }
 
 

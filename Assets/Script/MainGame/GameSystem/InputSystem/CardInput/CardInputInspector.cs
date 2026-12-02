@@ -16,8 +16,6 @@ public class CardInputInspector : MonoBehaviour, IDragHandler, IPointerDownHandl
     [SerializeField] private Camera mainCamera;
     [SerializeField] public GameObject Obj_inGame;
 
-    //[SerializeField] private float distanceFromCamera = 10f;
-    //[SerializeField] private float defaultYHeight = 0.25f;
 
     private CardID _cachedCardID = CardID.Empty;  // 緩存 ID
     private CardFacade _cachedFacade;  // 緩存 Facade

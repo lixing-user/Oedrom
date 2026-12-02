@@ -85,6 +85,8 @@ public class GeneralChessboardInstaller : MonoInstaller
         .AsSingle();
 
         Container.BindInterfacesAndSelfTo<PieceVisualPresenter>().AsSingle().NonLazy();
+        Container.BindInterfacesAndSelfTo<PieceBattleStagingPresenter>().AsSingle().NonLazy();
+        Container.Bind<PieceMoveAnimCalculator>().AsSingle();
 
         Container.BindInterfacesAndSelfTo<TargetIndicatorPresenter>().AsSingle().NonLazy();
 

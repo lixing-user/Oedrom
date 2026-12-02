@@ -20,6 +20,7 @@ public class DialogueLineData
 
     [Header("顯示設定")]
     public DialogueBoxAnchor anchor = DialogueBoxAnchor.BottomLeft; // 可針對每句話設定位置
+    public DialogueBoxSize size = DialogueBoxSize.Normal; // 可針對每句話設定大小
 
     [Tooltip("這句話播完後，是否要暫停等待外部事件 (WaitingForAction)？")]
     public bool pauseAfterThisLine = false;
@@ -44,4 +45,6 @@ public class ShowDialogueAction : MicroActionSO
     }
 }
 
-public enum DialogueBoxAnchor { BottomLeft, BottomRight, TopLeft, TopRight }
+public enum DialogueBoxAnchor { BottomLeft, BottomRight, BottomCenter, TopLeft, TopRight, TopCenter }
+
+public enum DialogueBoxSize { Normal, Large }

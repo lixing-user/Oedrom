@@ -106,5 +106,5 @@ public class PawnStrategy : IMovementStrategy
     }
 
     private bool IsStartingPosition(ChessPiece piece) =>
-        piece.CurrentPosition.Y == (piece.Team == 0 ? 1 : 6);
+        piece.CurrentPosition.Y == (piece.Team == 0 ? 1 : _board.BoardSizeY - 2);
 }

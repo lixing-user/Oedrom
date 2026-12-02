@@ -218,8 +218,7 @@ public class PieceSpawner : IPieceSpawner
         var pieceView = _piecePrefabFactory.Create(piece.Type, piece, worldPos);
 
         pieceView.SetPosition(worldPos);
-        float yRotation = team == Team.White ? 0f : 180f;
-        pieceView.SetYRotation(yRotation);
+        pieceView.RefreshFacing();
         pieceView.SetMaterial(_settings.TeamMaterials[(int)team]);
 
         string targetLayer = (piece.State == PieceState.InStandby) ? "Standby" : "Pieces";

@@ -23,9 +23,9 @@ public class FlowTextLocalization
 
         // 階段提示
         ["hint_standby"] = "補給資源、抽取卡牌",
-        ["hint_main1"] = "放置卡牌",
+        ["hint_main1"] = "放置卡牌或移動棋子",
         ["hint_movement"] = "移動棋子",
-        ["hint_main2"] = "攻擊敵方、觸發事件",
+        ["hint_main2"] = "觸發事件",
         ["hint_resolution"] = "處理戰鬥結果",
         ["hint_end"] = "回合結束"
     };

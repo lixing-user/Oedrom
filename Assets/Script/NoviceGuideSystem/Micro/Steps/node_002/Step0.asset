@@ -17,6 +17,7 @@ MonoBehaviour:
   _actionsOnStart:
   - {fileID: 11400000, guid: 7a4797a8f02bc604c9468494e2ea0203, type: 2}
   - {fileID: 11400000, guid: e33ef0d7a2d37c44dba8fd72608c0472, type: 2}
+  - {fileID: 11400000, guid: 97424ff534a3d554095a634a556af228, type: 2}
   _completionConditions:
   - {fileID: 11400000, guid: a9c2ae3057457d84f9a1e6bd73de7773, type: 2}
   _failureConditions: []

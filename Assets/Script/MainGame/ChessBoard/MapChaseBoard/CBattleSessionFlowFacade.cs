@@ -12,22 +12,42 @@ public class CBattleSessionFlowFacade : IFlowFacade
 
     private readonly IBoardQueryService _boardQuery;
 
+    public CBattleSessionFlowFacade(
+        ITurnManager turnManager,
+        IPieceSelectionExtensionRegistry extensionRegistry,
+        IBoardInputHandler boardInputHandler,
+        IBoardQueryService boardQuery)
+    {
+        _turnManager = turnManager;
+        _extensionRegistry = extensionRegistry;
+        _boardInputHandler = boardInputHandler;
+        _boardQuery = boardQuery;
+    }
+
     public void EnableAllInput()
     {
-
+        _boardInputHandler.SetBoardInputEnabled(true);
+        Debug.Log("[Facade] 所有輸入已開啟");
     }
     public void DisableAllInput()
     {
+        _boardInputHandler.SetBoardInputEnabled(false);
+        _boardInputHandler.ForceReset();
 
+        Debug.Log("[Facade] 所有輸入已關閉");
     }
 
     public void EnableBoardInput()
     {
-
+        _boardInputHandler.SetBoardInputEnabled(true);
+        Debug.Log("[Facade] 所有輸入已開啟");
     }
     public void DisableBoardInput()
     {
+        _boardInputHandler.SetBoardInputEnabled(false);
+        _boardInputHandler.ForceReset();
 
+        Debug.Log("[Facade] 所有輸入已關閉");
     }
 
     public bool HasEnemyPieceAt(Vector2Int position)

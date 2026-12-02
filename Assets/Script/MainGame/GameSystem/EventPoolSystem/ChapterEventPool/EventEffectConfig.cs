@@ -116,6 +116,7 @@ public enum EventEffectType  //Enum 新增值時，請加在最後面，避免打亂已序列化的 S
     DeckEffect,          // 牌組效果
     DynamicResourceChange,   // 動態公式資源變化
     CombatModifier,      // 戰鬥修正（影響戰鬥結果的效果）
+    RemoveCardEffect,      // 移除卡牌效果
 }
 
 public enum ConditionType

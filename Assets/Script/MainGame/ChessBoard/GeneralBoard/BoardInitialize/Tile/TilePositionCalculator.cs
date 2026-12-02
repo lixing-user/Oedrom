@@ -43,16 +43,7 @@ public class TilePositionCalculator : ITilePositionCalculator
     {
         float visualSize = _settings.TileVisualSize;
 
-        //float gridSpacing = _dimensions.GridSpacing;
-
-        //float halfGrid = gridSpacing / 2f;
         float halfTile = visualSize / 2f;
-
-        //Vector3[] vertices = new Vector3[4];
-        //vertices[0] = new Vector3(-halfGrid, 0, -halfGrid);  // 左下
-        //vertices[1] = new Vector3(-halfGrid, 0, halfGrid);  // 左上
-        //vertices[2] = new Vector3(halfGrid, 0, -halfGrid);  // 右下
-        //vertices[3] = new Vector3(halfGrid, 0, halfGrid);  // 右上
 
         Vector3[] vertices = new Vector3[4];
         vertices[0] = new Vector3(-halfTile, 0, -halfTile);  // 左下

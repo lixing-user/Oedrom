@@ -128,7 +128,7 @@ public class ResolutionFlowStateS : IGameFlowState
             Debug.Log("[Resolution] 白方獲勝且非搶劫戰，觸發獎勵顯示");
             _signalBus.Fire<ShowRewardRequestedSignal>();
 
-            if (!_moveCounter.IsExceeded())
+            if (_moveCounter.IsWithinLimit())
             {
                 Debug.Log("[Resolution] 白方獲勝且『步數未耗盡』，解鎖特殊獎勵/追擊戰資格！");
                 _signalBus.Fire<ShowChaseBattleRequestedSignal>();

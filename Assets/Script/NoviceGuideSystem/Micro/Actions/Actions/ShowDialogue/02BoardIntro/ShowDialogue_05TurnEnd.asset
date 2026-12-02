@@ -16,5 +16,6 @@ MonoBehaviour:
   - speaker: {fileID: 11400000, guid: cf8e851864496944e82b33749f2289d7, type: 2}
     emotion: 0
     content: "\u63A5\u4E0B\u4F86\uFF0C\u8F2A\u5230\u5C0D\u624B\u51FA\u62DB\u2026"
-    anchor: 3
+    anchor: 4
+    size: 0
     pauseAfterThisLine: 0

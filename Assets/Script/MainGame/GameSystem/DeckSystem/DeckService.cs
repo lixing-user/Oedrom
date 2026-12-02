@@ -11,6 +11,8 @@ public interface IDeckService
     HandCard DrawCard(ChessPieceType type, Team team);
     List<HandCard> DrawRandomCards(int count, Team team);
     List<HandCard> DrawRandomCardsFromPool(int count, Team team, List<ChessPieceType> allowedTypes);
+    int DiscardRandomCards(int count);
+    int DiscardCardsByType(ChessPieceType type, int count);
     void ReloadCardViews();
     void Reset();
 }
@@ -155,6 +157,43 @@ public class DeckService : IDeckService
         }
 
         return drawnCards;
+    }
+    #endregion
+
+    #region 棄牌功能
+    public int DiscardRandomCards(int count)
+    {
+        var candidates = _handService.GetHandCards()
+            .Where(c => c.CardType != ChessPieceType.King) // 設計決策：是否保護 King
+            .ToList(); // 快照，避免迭代中被修改
+
+        return DiscardFromCandidates(candidates, count);
+    }
+
+    public int DiscardCardsByType(ChessPieceType type, int count)
+    {
+        var candidates = _handService.GetHandCards()
+            .Where(c => c.CardType == type)
+            .ToList();
+
+        return DiscardFromCandidates(candidates, count);
+    }
+
+    private int DiscardFromCandidates(List<HandCard> candidates, int count)
+    {
+        int toRemove = Mathf.Min(count, candidates.Count);
+
+        // 部分 Fisher-Yates：每輪從剩餘候選中抽一張，不會重複
+        for (int i = 0; i < toRemove; i++)
+        {
+            int j = UnityEngine.Random.Range(i, candidates.Count);
+            (candidates[i], candidates[j]) = (candidates[j], candidates[i]);
+
+            _handService.RemoveCard(candidates[i].CardId, RemovalReason.Discarded);
+        }
+
+        Debug.Log($"[DeckService] 棄置 {toRemove} 張牌（要求 {count} 張）");
+        return toRemove;
     }
     #endregion
 }

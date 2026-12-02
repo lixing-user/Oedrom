@@ -5,6 +5,9 @@ using Zenject;
 //綁定UI、隨機事件、資源容器等輔助玩法
 public class MainGameFieldInstaller : MonoInstaller
 {
+    [Header("遊戲設定參數")]
+    [SerializeField] private BoardAudioProfile _audioProfile;
+
     public override void InstallBindings()
     {
         #region Game Flow 
@@ -28,6 +31,12 @@ public class MainGameFieldInstaller : MonoInstaller
         Container.Bind<ITargetPieceTracker>().To<TargetFlagTrackService>().AsSingle();
         #endregion
 
+        #region Game System
+        // Audio System
+        Container.BindInstance(_audioProfile);
+        Container.BindInterfacesAndSelfTo<BoardAudioPresenter>().AsSingle().NonLazy();
+        #endregion
+
         #region Camera Control
         Container.Bind<ICameraPresenter>().To<CameraPresenter>().FromComponentInHierarchy().AsSingle();
         Container.BindInterfacesAndSelfTo<CameraInputService>().AsSingle();
@@ -35,6 +44,7 @@ public class MainGameFieldInstaller : MonoInstaller
 
         #region UI Elements
         // 主遊戲介面綁定
+        Container.Bind<OptionPanel>().FromComponentInHierarchy().AsSingle();
         Container.Bind<OptionPanelHandler>().FromComponentInHierarchy().AsSingle();
         Container.Bind<SettingButtonView>().FromComponentInHierarchy().AsSingle();
 

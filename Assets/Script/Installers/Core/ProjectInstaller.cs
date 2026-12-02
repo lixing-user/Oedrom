@@ -8,9 +8,9 @@ public class ProjectInstaller : MonoInstaller
 {
     [Header("遊戲設定參數")]
     [SerializeField] private AudioMixer audioMixer;
+    [SerializeField] private GameMusicProfile gameMusicProfile;
 
     [Header("新手引導劇本")]
-    //[SerializeField] private OnboardingFlowSO onboardingFlowScript;
     [SerializeField] private QuestDatabaseSO questDatabase;
 
     public override void InstallBindings()
@@ -40,6 +40,7 @@ public class ProjectInstaller : MonoInstaller
 
         Container.Bind<GameModeStateMachine>().AsSingle();
 
+        Container.BindInterfacesAndSelfTo<CameraHintLocalization>().AsSingle();
         Container.BindInterfacesAndSelfTo<FlowTextLocalization>().AsSingle();
         Container.BindInterfacesAndSelfTo<TurnManager>().AsSingle();
 
@@ -105,12 +106,17 @@ public class ProjectInstaller : MonoInstaller
 
 
         #region Environment Settings
-        Container.Bind<GameSettingManager>()
-            .FromInstance(FindFirstObjectByType<GameSettingManager>())
-            .AsSingle()
-            .WithArguments(audioMixer)
-            .NonLazy();
+        // Audio System
+        Container.BindInstance(audioMixer);
+        Container.BindInterfacesAndSelfTo<GameSettingManager>().AsSingle();
+        Container.BindInterfacesAndSelfTo<AudioManager>().AsSingle()
+         .WithArguments(10);
 
+        Container.BindInstance(gameMusicProfile);
+        Container.BindInterfacesAndSelfTo<MusicDirector>().AsSingle().NonLazy();
+        Container.BindInitializableExecutionOrder<MusicDirector>(10);
+
+        // Base Progress
         Container.Bind<RunProgress>().AsSingle();
         Container.BindInterfacesAndSelfTo<RunProgressService>().AsSingle().NonLazy();
         #endregion
@@ -138,6 +144,7 @@ public class ProjectInstaller : MonoInstaller
         Container.DeclareSignal<PieceRemovedSignal>().OptionalSubscriber();
         Container.DeclareSignal<PieceRestoredSignal>().OptionalSubscriber();
         Container.DeclareSignal<PieceTeamChangedSignal>().OptionalSubscriber();
+        Container.DeclareSignal< PieceRemovalPresentedSignal>().OptionalSubscriber();
 
         // Resource Signals
         Container.DeclareSignal<ResourceChangedSignal>().OptionalSubscriber();

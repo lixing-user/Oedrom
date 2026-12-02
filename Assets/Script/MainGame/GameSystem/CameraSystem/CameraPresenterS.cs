@@ -29,16 +29,19 @@ public class CameraPresenterS : MonoBehaviour, ICameraPresenter
     private HashSet<string> _lockTokens = new HashSet<string>();
     public bool IsLocked => _lockTokens.Count > 0;
 
+    private CinemachineCamera[] _allCameras;
     private CameraMode _currentMode = CameraMode.Uninitialized;
     private FreelookCameraController _freelookController;
     public CameraMode CurrentMode => _currentMode;
 
     void Start()
     {
+        _allCameras = new[] { vcamOp, vcam, vcamf, vcamFL, vcamPieceFocus };
+
         _signalBus.Subscribe<CameraFocusRequestSignal>(OnFocusRequested);
         _signalBus.Subscribe<CameraLockStateSignal>(OnCameraLockStateChanged);
         _signalBus.Subscribe<CameraModeRequestSignal>(OnCameraModeRequested);
-        _signalBus.Subscribe<ResetCameraToDefaultSignal>(signal => RequestDefaultMode(true));
+        _signalBus.Subscribe<ResetCameraToDefaultSignal>(OnResetCameraRequested);
 
         _freelookController = vcamFLLocator.GetComponent<FreelookCameraController>();
 
@@ -51,7 +54,7 @@ public class CameraPresenterS : MonoBehaviour, ICameraPresenter
         _signalBus.Unsubscribe<CameraFocusRequestSignal>(OnFocusRequested);
         _signalBus.Unsubscribe<CameraLockStateSignal>(OnCameraLockStateChanged);
         _signalBus.Unsubscribe<CameraModeRequestSignal>(OnCameraModeRequested);
-        _signalBus.Unsubscribe<ResetCameraToDefaultSignal>(signal => RequestDefaultMode(true));
+        _signalBus.Unsubscribe<ResetCameraToDefaultSignal>(OnResetCameraRequested);
     }
 
     private void ResetAllCameraPriorities()
@@ -70,6 +73,7 @@ public class CameraPresenterS : MonoBehaviour, ICameraPresenter
 
         _currentMode = newMode;
         OnModeChanged(newMode);
+        _signalBus.Fire(new CameraModeChangedSignal(newMode));
         Debug.Log($"Transitioned to {newMode} mode");
     }
 
@@ -126,13 +130,21 @@ public class CameraPresenterS : MonoBehaviour, ICameraPresenter
         LockCamera(signal.RequesterId, signal.IsLocked);
     }
 
+    private void OnResetCameraRequested(ResetCameraToDefaultSignal signal)
+    {
+        RequestDefaultMode(true);
+    }
+
     #region 業務實作
+    private void SetOnlyActive(CinemachineCamera active, int priority)
+    {
+        foreach (var cam in _allCameras)
+            cam.Priority = (cam == active) ? priority : 0;
+    }
+
     private void ApplyOpeningMode()
     {
-        vcamOp.Priority = 50;
-        vcam.Priority = 0;
-        vcamf.Priority = 0;
-        vcamFL.Priority = 0;
+        SetOnlyActive(vcamOp, 50);
 
         if (_freelookController != null)
             _freelookController.enabled = false;
@@ -140,11 +152,8 @@ public class CameraPresenterS : MonoBehaviour, ICameraPresenter
 
     private void ApplyDefaultMode()
     {
-        vcamOp.Priority = 0;
-        vcam.Priority = 10;
-        vcamf.Priority = 0;
-        vcamFL.Priority = 0;
-        vcamPieceFocus.Priority = 0; // 確保 PieceFocus 攝影機不會干擾 Default
+        SetOnlyActive(vcam, 10);
+        vcamPieceFocus.Priority = 0; 
 
         vcamf.LookAt = null;
         vcamf.Follow = null;
@@ -159,11 +168,7 @@ public class CameraPresenterS : MonoBehaviour, ICameraPresenter
 
     private void ApplyPieceFocusMode()
     {
-        vcamOp.Priority = 0;
-        vcam.Priority = 0;
-        vcamf.Priority = 0;
-        vcamFL.Priority = 0;
-        vcamPieceFocus.Priority = 30; // 確保優先級高於 Default
+        SetOnlyActive(vcamPieceFocus, 30);
         vcamPieceFocus.Lens.FieldOfView = defaultFocusFOV;
 
         if (_freelookController != null)
@@ -174,10 +179,7 @@ public class CameraPresenterS : MonoBehaviour, ICameraPresenter
 
     private void ApplyStandbyZoneMode()
     {
-        vcamOp.Priority = 0;
-        vcam.Priority = 0;
-        vcamf.Priority = 20;
-        vcamFL.Priority = 0;
+        SetOnlyActive(vcamf, 20);
 
         if (_freelookController != null)
             _freelookController.enabled = false;
@@ -186,12 +188,9 @@ public class CameraPresenterS : MonoBehaviour, ICameraPresenter
 
     private void ApplyFreelookMode()
     {
-        vcamOp.Priority = 0;
-        vcam.Priority = 0;
-        vcamf.Priority = 0;
-        vcamFL.Priority = 15;
+        SetOnlyActive(vcamFL, 15);
 
-        if (_freelookController != null)
+        if (_freelookController != null) 
             _freelookController.enabled = true;
         Debug.Log("Switched to Topview Freelook Camera Mode");
     }
@@ -226,6 +225,9 @@ public class CameraPresenterS : MonoBehaviour, ICameraPresenter
             RequestDefaultMode();
             return;
         }
+
+        float scale = target.localScale.y;
+        vcamPieceFocus.Lens.FieldOfView = defaultFocusFOV + (scale - 1f) * 10f;
 
         // 1. 設定 Cinemachine 的 LookAt 目標
         vcamPieceFocus.LookAt = target;

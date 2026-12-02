@@ -43,10 +43,12 @@ public class ShopSceneInstaller : MonoInstaller
         #endregion
 
         // 主遊戲介面綁定
+        Container.Bind<OptionPanel>().FromComponentInHierarchy().AsSingle();
         Container.Bind<OptionPanelHandler>().FromComponentInHierarchy().AsSingle();
         Container.Bind<SettingButtonView>().FromComponentInHierarchy().AsSingle();
 
         #region Signals Binding
+        Container.DeclareSignal<ShopSectionChangedSignal>().OptionalSubscriber();
         Container.DeclareSignal<ShopItemClickedSignal>().OptionalSubscriber();
         Container.DeclareSignal<RequestSectionChangeSignal>().OptionalSubscriber();
         Container.DeclareSignal<RequestLootBattleSignal>().OptionalSubscriber();

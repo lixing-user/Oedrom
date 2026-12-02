@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 476030}
   - component: {fileID: 8368491147416617814}
   - component: {fileID: -3237107416206658269}
+  - component: {fileID: 728631132547432589}
   m_Layer: 0
   m_Name: Knight
   m_TagString: Untagged
@@ -67,11 +68,29 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ec6670b049a4fd34b99077790f4b50bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PieceView
+  _facing: {fileID: 728631132547432589}
+  _currentReversed: 0
   _pieceIdValue: 
   _sourceCardIdValue: 
   _currentX: 0
   _currentY: 0
   _currentTeam: 0
+  _heightReferenceCollider: {fileID: 8368491147416617814}
+  _flagMargin: 0.3
+--- !u!114 &728631132547432589
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 107724}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80625e58b6aef014b8c4d53b11bf05e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PieceFacing
+  _base: {fileID: 1786803172922187164}
+  _body: {fileID: 1378486176401427179}
 --- !u!1001 &4101385016630619531
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -148,6 +167,16 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 983539544258573471}
   m_SourcePrefab: {fileID: 100100000, guid: de224cd964cd88b43966a0ef52710770, type: 3}
+--- !u!4 &1378486176401427179 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -6067942788277655712, guid: de224cd964cd88b43966a0ef52710770, type: 3}
+  m_PrefabInstance: {fileID: 4101385016630619531}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1786803172922187164 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -6906538353987817449, guid: de224cd964cd88b43966a0ef52710770, type: 3}
+  m_PrefabInstance: {fileID: 4101385016630619531}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &3758924731515769050 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: de224cd964cd88b43966a0ef52710770, type: 3}

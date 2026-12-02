@@ -12,6 +12,9 @@ public class ChessboardTInstaller : MonoInstaller
     [SerializeField] private GameObject _tilePointerPrefab;
     [SerializeField] private ChessBoardTFacade _boardFacade;
 
+    [Header("地形視覺設定檔")]
+    [SerializeField] private TerrainVisualConfig _terrainVisualConfig;
+
     public override void InstallBindings()
     {
         Container.BindInstance(BoardContextId.MainGameField).AsSingle();
@@ -89,6 +92,45 @@ public class ChessboardTInstaller : MonoInstaller
          .To<LandmarkViewRegistry>()
          .AsSingle();
 
+        // Terrain Prefab Generate
+        Container.BindInstance(_terrainVisualConfig).AsSingle();
+        Container.BindInterfacesAndSelfTo<TerrainPrefabSpawner>().AsSingle();
+        Container.Bind<ITerrainPrefabRegistry>()
+         .To<TerrainPrefabRegistry>()
+         .AsSingle();
+        Container.BindFactory<TerrainType, PiecePosition, Vector3, TerrainPrefabView, TerrainPrefabView.Factory>()
+            .FromMethod((diContainer, type, pos, worldPos) =>
+            {
+                // 從容器中取得剛剛綁定的設定檔
+                var config = diContainer.Resolve<TerrainVisualConfig>();
+
+                // 根據地形 (Forest, Mountain...) 取得隨機 Prefab
+                GameObject prefab = config.GetRandomPrefab(type);
+
+                // 如果 Config 裡沒設定，或是機率沒中，就回傳 null (不生成飾物)
+                if (prefab == null) return null;
+
+                // 使用 Zenject 生成該 Prefab，並將參數注入進去
+                var view = diContainer.InstantiatePrefabForComponent<TerrainPrefabView>(
+                    prefab,
+                    new object[] { type, pos, worldPos }
+                );
+
+                GameObject groupObj = GameObject.Find("TerrainDecorators");
+                if (groupObj == null)
+                {
+                    groupObj = new GameObject("TerrainDecorators");
+                }
+
+                // 將生成的物件設定到該群組之下
+                view.transform.SetParent(groupObj.transform, true);
+
+                return view;
+            });
+
+        Container.BindInterfacesAndSelfTo<TerrainMaterialService>().AsSingle();
+
+
         // Piece Generate
         Container.BindInterfacesAndSelfTo<PieceSpawner>().AsSingle();
 
@@ -116,8 +158,6 @@ public class ChessboardTInstaller : MonoInstaller
 
         // Piece Movement
         Container.Bind<IMovementStrategyFactory>().To<MovementStrategyFactory>().AsSingle();
-
-        //Container.Bind<IMoveExecutionStrategy>().To<PreviewMoveStrategy>().AsSingle();
         Container.Bind<PreviewMoveStrategy>().AsSingle();
 
         Container.Bind<IMoveExecutionStrategyFactory>()
@@ -132,7 +172,7 @@ public class ChessboardTInstaller : MonoInstaller
 
         Container.Bind<IMoveHandler>().To<ChessMoveHandler>().AsSingle();
         Container.BindInterfacesTo<BatchConfirmMovesHandler>().AsSingle();
-        //Container.Bind<TileOccupancyManager>().AsSingle();
+
 
         // Piece Move Validate
         Container.Bind<IMoveValidateService>().To<MoveValidatorT>().AsSingle();
@@ -155,6 +195,8 @@ public class ChessboardTInstaller : MonoInstaller
             .AsSingle();
 
         Container.BindInterfacesAndSelfTo<PieceVisualPresenter>().AsSingle().NonLazy();
+        Container.BindInterfacesAndSelfTo<PieceBattleStagingPresenter>().AsSingle().NonLazy();
+        Container.Bind<PieceMoveAnimCalculator>().AsSingle();
 
         Container.BindInterfacesAndSelfTo<TargetIndicatorPresenter>().AsSingle().NonLazy();
 

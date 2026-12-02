@@ -1,20 +1,29 @@
 using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
+using UnityEngine.UI;
 
 public class ShopUIView : MonoBehaviour
 {
+    #region Field and Property
+    [Header("ShopIcon")]
+    [SerializeField] private TextMeshProUGUI CurrentSectionText;
+
     [Header("BuyWindows")]
     [SerializeField] private PanelView ItemInfoPanel;
     [SerializeField] private ButtonView CloseInfoButton;
     [SerializeField] private ButtonView BuyButton;
+    [SerializeField] private TextMeshProUGUI ItemNameText;
+    [SerializeField] private TextMeshProUGUI ItemCostText;
+    [SerializeField] private Image ItemIconImage;
 
     [Header("SellWindows")]
     [SerializeField] private PanelView SellObject;
     [SerializeField] private TextMeshProUGUI TotalSellValueText;
-    [SerializeField] private ButtonView SellRequestButon;
+    [SerializeField] private ButtonView SellRequestButton;
     [SerializeField] private PanelView SellConfirmPanel;
-    [SerializeField] private ButtonView SellButon;
+    [SerializeField] private ButtonView SellButton;
+    [SerializeField] private PieceIconListView SellIconList;
 
     [Header("RepairWindows")]
     [SerializeField] private PanelView RepairObject;
@@ -32,9 +41,8 @@ public class ShopUIView : MonoBehaviour
     [SerializeField] private ButtonView LootConfirmButton;
 
     [Header("Exit")]
-    //[SerializeField] private ButtonView ExitShopRequestButton;
     [SerializeField] private ButtonView ExitShopConfirmButton;
-    //[SerializeField] private PanelView ExitShopPanel;
+  
 
     public event System.Action OnConfirmBuyClicked;
 
@@ -52,54 +60,71 @@ public class ShopUIView : MonoBehaviour
     public event System.Action OnExitShopConfirmed;
     public event System.Action OnBackClicked;
 
+    public void SetSellIcons(IReadOnlyList<Sprite> icons) => SellIconList.SetIcons(icons);
+    #endregion
+
+    #region Unity Lifecycle
+    private readonly List<System.Action> _unbinders = new List<System.Action>();
+
+    private void Bind(ButtonView button, System.Action handler)
+    {
+        button.OnClicked += handler;
+        _unbinders.Add(() => button.OnClicked -= handler);
+    }
+
+    private void Bind(PanelView panel, System.Action handler)
+    {
+        panel.OnBackRequested += handler;
+        _unbinders.Add(() => panel.OnBackRequested -= handler);
+    }
+
 
     void Start()
     {
-        LChangeSectionButton.OnClicked += () => OnSectionChangeLeftRequested?.Invoke();
-        RChangeSectionButton.OnClicked += () => OnSectionChangeRightRequested?.Invoke();
+        Bind(LChangeSectionButton, () => OnSectionChangeLeftRequested?.Invoke());
+        Bind(RChangeSectionButton, () => OnSectionChangeRightRequested?.Invoke());
 
-        BuyButton.OnClicked += () => OnConfirmBuyClicked?.Invoke();
-        CloseInfoButton.OnClicked += () => OnBackClicked?.Invoke();
+        Bind(BuyButton, () => OnConfirmBuyClicked?.Invoke());
+        Bind(CloseInfoButton, () => OnBackClicked?.Invoke());
 
-        SellRequestButon.OnClicked += () => OnRequestSellClicked?.Invoke();
-        SellButon.OnClicked += () => OnConfirmSellClicked?.Invoke();
-        SellConfirmPanel.OnBackRequested += () => OnBackClicked?.Invoke();
+        Bind(SellRequestButton, () => OnRequestSellClicked?.Invoke());
+        Bind(SellButton, () => OnConfirmSellClicked?.Invoke());
+        Bind(SellConfirmPanel, () => OnBackClicked?.Invoke());
 
-        RepairRequestButton.OnClicked += () => OnRequestedRepairClicked?.Invoke();
-        RepairButton.OnClicked += () => OnConfirmRepairClicked?.Invoke();
-        RepairConfirmPanel.OnBackRequested += () => OnBackClicked?.Invoke();
+        Bind(RepairRequestButton, () => OnRequestedRepairClicked?.Invoke());
+        Bind(RepairButton, () => OnConfirmRepairClicked?.Invoke());
+        Bind(RepairConfirmPanel, () => OnBackClicked?.Invoke());
 
-        LootConfirmButton.OnClicked += () => OnLootConfirmed?.Invoke();
-        LootConfirmPanel.OnBackRequested += () => OnBackClicked?.Invoke();
+        Bind(LootConfirmButton, () => OnLootConfirmed?.Invoke());
+        Bind(LootConfirmPanel, () => OnBackClicked?.Invoke());
 
-        ExitShopConfirmButton.OnClicked += () => OnExitShopConfirmed?.Invoke();
+        Bind(ExitShopConfirmButton, () => OnExitShopConfirmed?.Invoke());
     }
     void OnDestroy()
     {
-        BuyButton.OnClicked -= () => OnConfirmBuyClicked?.Invoke();
-        CloseInfoButton.OnClicked -= () => OnBackClicked?.Invoke();
-
-        SellRequestButon.OnClicked -= () => OnRequestSellClicked?.Invoke();
-        SellButon.OnClicked -= () => OnConfirmSellClicked?.Invoke();
-        SellConfirmPanel.OnBackRequested -= () => OnBackClicked?.Invoke();
-
-        RepairRequestButton.OnClicked -= () => OnRequestedRepairClicked?.Invoke();
-        RepairButton.OnClicked -= () => OnConfirmRepairClicked?.Invoke();
-        RepairConfirmPanel.OnBackRequested -= () => OnBackClicked?.Invoke();
-
-        LootConfirmButton.OnClicked -= () => OnLootConfirmed?.Invoke();
-        LootConfirmPanel.OnBackRequested -= () => OnBackClicked?.Invoke();
-
-        ExitShopConfirmButton.OnClicked -= () => OnExitShopConfirmed?.Invoke();
+        foreach (var unbind in _unbinders) unbind();
+        _unbinders.Clear();
     }
+    #endregion
 
     #region 互動內容
 
-    #region Buy & Loot
-    public void ShowItemInfoPanel()
+    public void SetCurrentSection(string title)
     {
+        if (CurrentSectionText != null) CurrentSectionText.text = title;
+    }
+
+    #region Buy & Loot
+    public void ShowItemInfoPanel(ShopItemDisplayData data)
+    {
+        if (ItemNameText != null) ItemNameText.text = data.DisplayName;
+        if (ItemCostText != null) ItemCostText.text = $"{data.Cost} G";
+        if (ItemIconImage != null)
+        {
+            ItemIconImage.sprite = data.Icon;
+            ItemIconImage.enabled = data.Icon != null;   // 補給品沒有圖時直接隱藏
+        }
         ItemInfoPanel.Show();
-        // 如果有商品名稱、價格文字的參考，可以在這裡一併更新
     }
 
     public void HideItemInfoPanel()

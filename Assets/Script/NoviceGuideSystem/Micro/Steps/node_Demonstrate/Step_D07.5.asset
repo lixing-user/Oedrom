@@ -12,16 +12,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 22bf600d0a3ea3c4792ec239ea90d378, type: 3}
   m_Name: Step_D07.5
   m_EditorClassIdentifier: Assembly-CSharp::TutorialStep
-  stepId: Step_D008Cmd
-  objective: "\u68CB\u5B50\u4ECB\u7D39\u2014\u2014\u9A0E\u58EB"
+  stepId: Step_D007.5Cmd
+  objective: "\u570B\u738B\u79FB\u52D5\u6559\u5B78\u2014\u2014\u5468\u570D8\u683C"
   _actionsOnStart:
-  - {fileID: 11400000, guid: f33278ec4e9abe94d90cda4a764d78ee, type: 2}
-  - {fileID: 11400000, guid: 0ac55b0d8fb4de74fb7d1da3c4994a5b, type: 2}
-  - {fileID: 11400000, guid: a26d40ef7aa344f4494b5bd60127a8ed, type: 2}
-  - {fileID: 11400000, guid: a0cfe3489540ab0419b94808d2477841, type: 2}
+  - {fileID: 11400000, guid: bdc7c8f6e40ab5a42803c58766d20b48, type: 2}
+  - {fileID: 11400000, guid: e837632661fe0384e8539fbba5171103, type: 2}
+  - {fileID: 11400000, guid: 4936afa93276fcd45969ec0482f9e1a2, type: 2}
+  - {fileID: 11400000, guid: 90762f4dee646254da5d698e641670dc, type: 2}
+  - {fileID: 11400000, guid: 979e5679850a1e2418441ec8d6bd24e3, type: 2}
   _completionConditions:
-  - {fileID: 11400000, guid: a9c2ae3057457d84f9a1e6bd73de7773, type: 2}
+  - {fileID: 11400000, guid: 953106c6e7a0d1f4fb0bb14e97c1cfe2, type: 2}
+  - {fileID: 11400000, guid: 730ef62c8ea0a134782395a97009bd03, type: 2}
   _failureConditions: []
   _actionsOnCompletion:
   - {fileID: 11400000, guid: 34b272cf684f32842ab1067c5ed74925, type: 2}
+  - {fileID: 11400000, guid: 4d4b627c070f816409602ba5d4620753, type: 2}
   _actionsOnFailure: []

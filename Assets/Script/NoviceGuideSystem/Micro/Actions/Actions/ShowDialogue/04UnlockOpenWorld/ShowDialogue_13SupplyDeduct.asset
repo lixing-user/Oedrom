@@ -16,20 +16,30 @@ MonoBehaviour:
   - speaker: {fileID: 11400000, guid: cf8e851864496944e82b33749f2289d7, type: 2}
     emotion: 0
     content: "\u55EF\u54FC\uFF0C\u56DE\u6B78\u6B63\u984C\u3002"
-    anchor: 3
+    anchor: 4
+    size: 0
     pauseAfterThisLine: 0
   - speaker: {fileID: 11400000, guid: cf8e851864496944e82b33749f2289d7, type: 2}
     emotion: 0
     content: "\u96D6\u7136\u63A5\u4E0B\u4F86\u4E00\u6BB5\u6642\u9593\uFF0C\u6751\u9577\u662F\u6307\u793A\u6211\u5011\u4F3A\u6A5F\u800C\u52D5\u2026"
-    anchor: 3
+    anchor: 4
+    size: 0
     pauseAfterThisLine: 0
   - speaker: {fileID: 11400000, guid: cf8e851864496944e82b33749f2289d7, type: 2}
     emotion: 0
-    content: "\u4E0D\u904E\uFF0C\u518D\u7E7C\u7E8C\u524D\u9032\u4E0B\u53BB\uFF0C\u6211\u5011\u7684\u7269\u8CC7\u6050\u6015\u6703\u56B4\u91CD\u4E0D\u8DB3\u3002"
-    anchor: 3
+    content: "\u4E0D\u904E\uFF0C\u518D\u7E7C\u7E8C\u524D\u9032\u4E0B\u53BB\uFF0C\u6211\u5011\u7684SP\u6050\u6015\u6703\u56B4\u91CD\u4E0D\u8DB3\u3002"
+    anchor: 4
+    size: 0
     pauseAfterThisLine: 0
   - speaker: {fileID: 11400000, guid: cf8e851864496944e82b33749f2289d7, type: 2}
     emotion: 0
-    content: "\u6BCF\u6B21\u79FB\u52D5\u90FD\u6703\u6D88\u8017\u7269\u8CC7\uFF0C\u8DDD\u96E2\u5927\u672C\u71DF\u8D8A\u9060\u3001\u6D88\u8017\u8D8A\u591A\u3002"
-    anchor: 3
+    content: "\u56E0\u6B64\uFF0C\u85C9\u7531\u524D\u5F80\u300C\u6751\u838A\u300D\u7A69\u5B9A\u7372\u53D6SP\u6709\u5176\u5FC5\u8981\u6027\u3002"
+    anchor: 5
+    size: 1
+    pauseAfterThisLine: 0
+  - speaker: {fileID: 11400000, guid: cf8e851864496944e82b33749f2289d7, type: 2}
+    emotion: 0
+    content: "\u4E0D\u904E\uFF0C\u9019\u4E5F\u4E0D\u662F\u552F\u4E00\u7372\u53D6\u7269\u8CC7\u7684\u65B9\u5F0F\u5427\uFF1F\u5927\u59D0\u982D\u3002"
+    anchor: 5
+    size: 1
     pauseAfterThisLine: 0

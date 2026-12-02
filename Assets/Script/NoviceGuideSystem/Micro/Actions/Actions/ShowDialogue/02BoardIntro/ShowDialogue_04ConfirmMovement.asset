@@ -17,14 +17,17 @@ MonoBehaviour:
     emotion: 0
     content: "\u5728\u78BA\u8A8D\u79FB\u52D5\u4E4B\u524D\uFF0C\u5176\u5BE6\u90FD\u9084\u6709\u6539\u8B8A\u6C7A\u7B56\u7684\u6A5F\u6703\u3002"
     anchor: 1
+    size: 0
     pauseAfterThisLine: 0
   - speaker: {fileID: 11400000, guid: cf8e851864496944e82b33749f2289d7, type: 2}
     emotion: 0
     content: "\u4E0D\u904E\u9019\u6B21\u5C31\u6309\u7167\u8A08\u5283\u884C\u4E8B\u3002"
     anchor: 1
+    size: 0
     pauseAfterThisLine: 0
   - speaker: {fileID: 11400000, guid: cf8e851864496944e82b33749f2289d7, type: 2}
     emotion: 0
     content: "\u6700\u5F8C\uFF0C\u6309\u4E0B\u53F3\u4E0B\u89D2\u7684\u6309\u9215\uFF0C\u78BA\u5B9A\u79FB\u52D5\u5230\u9019\u500B\u4F4D\u7F6E\u5427\uFF01"
     anchor: 1
+    size: 0
     pauseAfterThisLine: 0

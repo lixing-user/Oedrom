@@ -1,22 +1,42 @@
 using DG.Tweening;
 using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using Zenject;
-using System.Collections;
 
 public class PieceVisualPresenter : IInitializable, IDisposable
 {
-    [Inject] private IPieceViewRegistry _viewRegistry;
-    [Inject] private ICameraPresenter _cameraPresenter;
-
+    #region Properties
     [Inject] private SignalBus _signalBus;
     [Inject] private CoroutineService _coroutineService;
     [Inject] private BoardContextId _myContextId;
 
+    [Inject] private IPieceViewRegistry _viewRegistry;
+    [Inject] private ICameraPresenter _cameraPresenter;
+    [Inject] private PieceMoveAnimCalculator _moveAnimCalculator;
+    #endregion
+
+    #region Tuning
+    private const float SpawnAnimDuration = 0.4f;
+    private const float HitPause = 0.1f;                 // 攻擊者落地 → 被吃開始之間的命中停頓
+    private const float RemovalDuration = 0.6f;          // 需 >= DODie(0.5s) / 待命區跳躍(0.5s)
+    private const float EnemyMoveCameraBlend = 0.5f;     // 敵方移動：等鏡頭鎖定
+    private const float EnemyMoveSettleDelay = 0.5f;     // 敵方移動：落地後讓玩家看清結果
+    #endregion
+
+    #region State
+    // 敵方演出（移動 / 吃子）目前執行中的 Coroutine，重置時用來中斷
     private Coroutine _currentEnemySequence;
 
-    private PieceID _pendingResetAttacker;
-    private PieceID _pendingResetDefender;
+    // 敵方演出中的被吃者；中斷時要保底放行，避免被吃棋子永遠留在棋盤上
+    private PieceRemovedSignal _currentEnemyVictim;
+
+    // 被吃演出暫存：key = 被吃棋子所在格 = 攻擊者的目標格
+    private readonly Dictionary<PiecePosition, PieceRemovedSignal> _pendingRemovals = new();
+    private bool _flushScheduled;
+    #endregion
 
     #region Lifecycle
     public void Initialize()
@@ -27,25 +47,23 @@ public class PieceVisualPresenter : IInitializable, IDisposable
         _signalBus.Subscribe<PieceRemovedSignal>(OnPieceRemoved);
         _signalBus.Subscribe<PieceRestoredSignal>(OnPieceRestored);
         _signalBus.Subscribe<PieceTeamChangedSignal>(OnPieceTeamChanged);
-
-        _signalBus.Subscribe<BattleStartSignal>(OnBattleStart);
-        _signalBus.Subscribe<BattleResolveSignal>(OnBattleResolved);
         _signalBus.Subscribe<ForceBattleResetSignal>(OnBattleReset);
-        _signalBus.Subscribe<SceneTransitionCompletedSignal>(OnSceneTransitionCompleted);
     }
 
     public void Dispose()
     {
+        StopEnemySequence();
+
         _signalBus?.TryUnsubscribe<PieceMovedSignal>(OnPieceMoved);
+        _signalBus?.TryUnsubscribe<PiecesSwappedSignal>(OnPieceSwapped);
         _signalBus?.TryUnsubscribe<PieceSpawnedSignal>(OnPieceSpawned);
         _signalBus?.TryUnsubscribe<PieceRemovedSignal>(OnPieceRemoved);
         _signalBus?.TryUnsubscribe<PieceRestoredSignal>(OnPieceRestored);
         _signalBus?.TryUnsubscribe<PieceTeamChangedSignal>(OnPieceTeamChanged);
-
-        _signalBus?.TryUnsubscribe<BattleStartSignal>(OnBattleStart);
-        _signalBus?.TryUnsubscribe<BattleResolveSignal>(OnBattleResolved);
         _signalBus?.TryUnsubscribe<ForceBattleResetSignal>(OnBattleReset);
-        _signalBus?.TryUnsubscribe<SceneTransitionCompletedSignal>(OnSceneTransitionCompleted);
+
+        _pendingRemovals.Clear();
+        _currentEnemyVictim = null;
     }
     #endregion
 
@@ -57,22 +75,18 @@ public class PieceVisualPresenter : IInitializable, IDisposable
         var view = _viewRegistry.GetView(signal.PieceId);
         Debug.Log($"[PieceViewRegistry] 收到 PieceSpawnedSignal: {signal.PieceId}");
 
-        if (view != null)
+        if (view == null)
         {
-            // 讓生成的棋子有一個彈出的動畫效果
-            view.transform.localScale = Vector3.zero; 
-            Vector3 targetScale = view.GetTargetScale();
-            view.transform.DOScale(targetScale, 0.4f).SetEase(Ease.OutBack);
-            //view.transform.localScale = Vector3.zero;
-            //view.transform.DOScale(Vector3.one, 0.4f).SetEase(Ease.OutBack);
-        }
-        else
-        {
-            Debug.LogWarning($"[PieceViewRegistry] 找不到 PieceID {signal.PieceId} 對應的 View");
+            Debug.LogWarning($"[PieceVisualPresenter] 找不到 PieceID {signal.PieceId} 對應的 View");
             return;
         }
 
+        // 新生成的棋子播放彈出動畫
+        view.transform.localScale = Vector3.zero;
+        view.transform.DOScale(view.GetTargetScale(), SpawnAnimDuration).SetEase(Ease.OutBack);
+
         view.SyncLogicalPosition();
+        view.RefreshFacing();
     }
 
 
@@ -99,22 +113,25 @@ public class PieceVisualPresenter : IInitializable, IDisposable
         }
 
         Vector3 worldPos = _viewRegistry.GetWorldPosition(boardPos.X, boardPos.Y);
+        bool isEnemy = view.GetTeam() == Team.Black;
+        MoveAnimParams anim = _moveAnimCalculator.Calculate(view.transform.position, worldPos, isEnemy);
+        PieceRemovedSignal victim = TakePendingRemoval(signal.ToPosition);
 
-        //view.SetPosition(worldPos);
-
-        float targetYRotation = (view.GetTeam() == Team.White) ? 0f : 180f;
-        view.transform.rotation = Quaternion.Euler(0, targetYRotation, 0);
-
-        // 如果是敵方的棋子，就啟動 Camera 追蹤序列
-        if (view.GetTeam() == Team.Black)
+        if (isEnemy)
         {
-            // 計算目標世界座標...
-            _currentEnemySequence = _coroutineService.StartCoroutine(PlayEnemyMoveSequence(view, worldPos, 1.2f));
+            StopEnemySequence();
+            _currentEnemySequence = _coroutineService.StartCoroutine(
+                PlayEnemyMoveSequence(view, worldPos, anim, victim));
+        }
+        else if (victim == null)
+        {
+            // 一般移動：直接播放拋物線
+            view.DOMoveArcTo(worldPos, anim.ApexY, anim.Duration, anim.RiseRatio);
         }
         else
         {
-            // 如果是玩家自己移動，就不動鏡頭，只播棋子動畫
-            view.DOMoveTo(worldPos, 0.8f);
+            // 玩家吃子：移動 → 落地停頓 → 被吃演出
+            _coroutineService.StartCoroutine(PlayMoveThenRemoval(view, worldPos, anim, victim));
         }
 
         view.SyncLogicalPosition();
@@ -125,50 +142,47 @@ public class PieceVisualPresenter : IInitializable, IDisposable
     {
         if (signal.ContextId != _myContextId) return;
 
-        Debug.Log($"[PieceViewRegistry] 銷毀棋子: {signal.PieceId}");
-        var view = _viewRegistry.GetView(signal.PieceId);
-        if (view == null) return;
+        Debug.Log($"[PieceVisualPresenter] 收到 PieceRemovedSignal（暫存）: {signal.PieceId}");
 
-        switch (signal.Mode)
+        if (signal.Position == null)
         {
-            case CaptureMode.Remove:
-                view.DODie();
-                _viewRegistry.UnregisterView(signal.PieceId);
-                Debug.Log($"[PieceViewRegistry] 棋子 {signal.PieceId} 已永久銷毀");
-                break;
-
-            case CaptureMode.ToStandby:
-                view.SetLayer("Standby");                // 進入待命區：改變 Layer，不銷毀
-                Debug.Log($"[PieceViewRegistry] 棋子 {signal.PieceId} Layer 已改為 Standby");
-                break;
-
-            default:
-                Debug.LogWarning($"[PieceViewRegistry] 未知的 CaptureMode: {signal.Mode}");
-                break;
+            PresentRemoval(signal);
+            return;
         }
 
-        view.SyncLogicalPosition();
+        // 同一格同一幀出現兩筆：先放掉舊的，避免遺失
+        if (_pendingRemovals.TryGetValue(signal.Position, out var older))
+            PresentRemoval(older);
+
+        _pendingRemovals[signal.Position] = signal;
+
+        if (!_flushScheduled)
+        {
+            _flushScheduled = true;
+            _coroutineService.StartCoroutine(FlushPendingNextFrame());
+        }
     }
 
 
     private void OnPieceRestored(PieceRestoredSignal signal)
     {
+        if (signal.ContextId != _myContextId) return;
+
         var view = _viewRegistry.GetView(signal.PieceId);
         if (view == null) return;
 
         // 2. 獲取棋盤該格子的精確世界座標
-        Vector3 targetWorldPos = _viewRegistry.GetWorldPosition(signal.Position.X, signal.Position.Y);
+        //Vector3 targetWorldPos = _viewRegistry.GetWorldPosition(signal.Position.X, signal.Position.Y);
 
         // 3. 恢復為棋子專用的 Layer 
         // (如果在待命區時為了避免點擊衝突改過 Layer，這裡必須改回來，否則後續會點不到)
         view.gameObject.layer = LayerMask.NameToLayer("Pieces");
 
         // 4. 重置陣營面向 (白方朝前，黑方朝後，確保從待命區拿出來不會東倒西歪)
-        float targetYRotation = (signal.Team == Team.White) ? 0f : 180f;
-        view.transform.rotation = Quaternion.Euler(0, targetYRotation, 0);
+        view.RefreshFacing();
 
         // 5. 執行短暫的平滑校正動畫，確保它完美貼合在格子正中央
-        view.transform.DOMove(targetWorldPos, 0.2f).SetEase(DG.Tweening.Ease.OutQuad);
+        //view.transform.DOMove(targetWorldPos, 0.2f).SetEase(DG.Tweening.Ease.OutQuad);
 
         view.SyncLogicalPosition();
         Debug.Log($"[PieceVisualPresenter] 棋子 {signal.PieceId} 視覺已精準同步至棋盤 {signal.Position}");
@@ -206,142 +220,162 @@ public class PieceVisualPresenter : IInitializable, IDisposable
         }
     }
 
-
     private void OnBattleReset(ForceBattleResetSignal signal)
     {
-        Debug.Log("[PieceVisualPresenter] 收到重置信號，中斷所有正在播放的視覺動畫序列");
+        Debug.Log("[PieceVisualPresenter] 收到重置訊號，中斷進行中的視覺動畫序列");
 
-        // 1. 停止協程
-        if (_currentEnemySequence != null)
-        {
-            _coroutineService.StopCoroutine(_currentEnemySequence); // 假設你的 CoroutineService 有實作這個方法
-            _currentEnemySequence = null;
-        }
+        StopEnemySequence();
 
-        // 2. 停止鏡頭追蹤，直接切回 Default
+        if (_currentEnemyVictim != null)
+            PresentRemoval(_currentEnemyVictim);
+        FlushPendingRemovals();
+
         _cameraPresenter.RequestDefaultMode();
     }
-
-    #region Battle Session
-    private void OnBattleStart(BattleStartSignal signal)
-    {
-        Debug.Log($"[PieceViewRegistry] 戰鬥開始: {signal.AttackerId} vs {signal.DefenderId}");
-
-        // 可以在這裡觸發戰鬥特效、鏡頭動畫等
-        var attackerView = _viewRegistry.GetView(signal.AttackerId);
-        var defenderView = _viewRegistry.GetView(signal.DefenderId);
-
-        if (attackerView != null && defenderView != null)
-        {
-            Vector3 battleCenter = defenderView.transform.position;
-
-            // 攻擊方：偏移到左側
-            Vector3 attackerOffset = battleCenter + new Vector3(-0.75f, 0, -0.75f);
-            attackerView.SetPosition(attackerOffset);
-
-            // 防守方：偏移到右側
-            Vector3 defenderOffset = battleCenter + new Vector3(0.75f, 0, 0.75f);
-            defenderView.SetPosition(defenderOffset);
-
-            if (attackerView.GetTeam() == Team.Black)
-            {
-                _coroutineService.StartCoroutine(PlayEnemyBattleChargeSequence(
-                    attackerView,
-                    attackerOffset,
-                    defenderView.transform,
-                    0.5f));
-            }
-            else
-            {
-                // 讓棋子面向對方
-                attackerView.transform.LookAt(defenderView.transform);
-                defenderView.transform.LookAt(attackerView.transform);
-            }
-            
-            Debug.Log($"[PieceViewRegistry] 戰鬥站位就緒");
-
-            // 觸發戰鬥動畫
-            // attackerView.PlayAttackAnimation();
-            // defenderView.PlayDefendAnimation();
-        }
-    }
-
-    private void OnBattleResolved(BattleResolveSignal signal)
-    {
-        Debug.Log($"[PieceVisualPresenter] 戰鬥結束，暫存重置名單，等待場景載入...");
-        _pendingResetAttacker = signal.AttackerId;
-        _pendingResetDefender = signal.DefenderId;
-    }
-
-    private void OnSceneTransitionCompleted(SceneTransitionCompletedSignal signal)
-    {
-        if (_pendingResetAttacker != null && _pendingResetDefender != null)
-        {
-            Debug.Log($"[PieceVisualPresenter] 戰鬥結束，重置棋子狀態");
-
-            _viewRegistry.ResetPieceToTileCenter(_pendingResetAttacker);
-            _viewRegistry.ResetPieceToTileCenter(_pendingResetDefender);
-
-            // 清空暫存，避免重複觸發
-            _pendingResetAttacker = null;
-            _pendingResetDefender = null;
-        }
-    }
-    #endregion
     #endregion
 
-
-    private IEnumerator PlayEnemyMoveSequence(PieceView view, Vector3 targetWorldPosition, float moveDuration)
+    #region Enemy Move Sequence
+    private void StopEnemySequence()
     {
+        if (_currentEnemySequence == null) return;
+
+        _coroutineService.StopCoroutine(_currentEnemySequence);
+        _currentEnemySequence = null;
+    }
+
+    private IEnumerator PlayEnemyMoveSequence(PieceView view, Vector3 targetWorldPosition, MoveAnimParams anim, PieceRemovedSignal victim)
+    {
+        _currentEnemyVictim = victim;
         // --- 步驟 1：鏡頭切換為 TopView 鎖定敵人 ---
         _cameraPresenter.RequestEnemyFocusMode(view.transform);
 
         // 給鏡頭一點時間飛過去鎖定目標 (時間長度建議與 Cinemachine Brain 的 Default Blend Time 一致)
-        float cameraBlendTime = 0.5f;
-        yield return new WaitForSeconds(cameraBlendTime);
+        yield return new WaitForSeconds(EnemyMoveCameraBlend);
 
         // 甦醒後，確認 view 是否還存活。如果不存活，直接中斷協程！
         if (view == null || view.gameObject == null)
         {
-            Debug.LogWarning("[PieceVisualPresenter] 棋子已不存在，強制中斷 EnemyMoveSequence");
+            if (victim != null) PresentRemoval(victim);
+            _currentEnemySequence = null;
             yield break;
         }
 
         // --- 步驟 2：播放棋子移動動畫 ---
-        yield return view.DOMoveTo(targetWorldPosition, moveDuration).WaitForCompletion();
+        //yield return view.DOMoveArcTo(
+        //     targetWorldPosition,
+        //     anim.ApexY,
+        //     anim.Duration,
+        //     anim.RiseRatio
+        // ).WaitForCompletion();
+        yield return PlayMoveThenRemoval(view, targetWorldPosition, anim, victim);
 
         // --- 步驟 3：移動完畢，稍微停留讓玩家看清楚結果 ---
-        yield return new WaitForSeconds(0.5f);
+        yield return new WaitForSeconds(EnemyMoveSettleDelay);
 
         // --- 步驟 4：鏡頭歸位 ---
         _cameraPresenter.RequestDefaultMode();
-
         _signalBus.Fire<EnemyVisualMoveCompletedSignal>();
+        _currentEnemySequence = null;
+    }
+    #endregion
+
+    #region 被吃演出（暫存 / 放行）
+    private PieceRemovedSignal TakePendingRemoval(PiecePosition position)
+    {
+        if (position == null) return null;
+        if (!_pendingRemovals.TryGetValue(position, out var pending)) return null;
+
+        _pendingRemovals.Remove(position);
+        return pending;
     }
 
-    // --- 新增：專為 AI 戰鬥設計的運鏡與解鎖協程 ---
-    private IEnumerator PlayEnemyBattleChargeSequence(PieceView attackerView, Vector3 targetWorldPosition, Transform defenderTransform, float moveDuration)
+    // Zenject Signal 預設同步：同一批事件的 handler 會在同一幀跑完，
+    // 所以下一幀還留在暫存裡的，就是沒有攻擊者認領的。
+    private IEnumerator FlushPendingNextFrame()
     {
-        float cameraBlendTime = 0.8f;
+        yield return null;
+        _flushScheduled = false;
+        FlushPendingRemovals();
+    }
 
-        // 1. 鏡頭切換為 Focus 鎖定攻擊的敵人
-        _cameraPresenter.RequestEnemyFocusMode(attackerView.transform);
-        yield return new WaitForSeconds(cameraBlendTime); // 給鏡頭飛過去的時間
+    private void FlushPendingRemovals()
+    {
+        if (_pendingRemovals.Count == 0) return;
 
-        if (attackerView == null || attackerView.gameObject == null) yield break;
+        var list = _pendingRemovals.Values.ToList();
+        _pendingRemovals.Clear();
+        foreach (var removal in list)
+            PresentRemoval(removal);
+    }
 
-        // 2. 播放棋子衝刺到戰鬥位置的動畫
-        yield return attackerView.transform.DOMove(targetWorldPosition, moveDuration).WaitForCompletion();
+    /// <summary>真正播放「被吃」：銷毀或移至待命區，並通知待命區協作者開始排列。</summary>
+    private void PresentRemoval(PieceRemovedSignal signal)
+    {
+        if (_currentEnemyVictim == signal) _currentEnemyVictim = null;
 
-        // 3. 轉向面向防守者
-        attackerView.transform.LookAt(defenderTransform);
-        yield return new WaitForSeconds(0.4f); // 稍微停頓，讓玩家看清楚雙方對峙
+        var view = _viewRegistry.GetView(signal.PieceId);
+        if (view != null)
+        {
+            switch (signal.Mode)
+            {
+                case CaptureMode.Remove:
+                    view.DODie();
+                    _viewRegistry.UnregisterView(signal.PieceId);
+                    Debug.Log($"[PieceVisualPresenter] 棋子 {signal.PieceId} 已永久銷毀");
+                    break;
 
-        // 4. 鏡頭歸位
-        _cameraPresenter.RequestDefaultMode();
-        yield return new WaitForSeconds(cameraBlendTime);
+                case CaptureMode.ToStandby:
+                    view.SetLayer("Standby");   // 進入待命區：換 Layer，不銷毀
+                    view.RefreshFacing();       // Capture() 已將 IsReversed 歸零，朝向要跟著回到預設
+                    Debug.Log($"[PieceVisualPresenter] 棋子 {signal.PieceId} Layer 已改為 Standby");
+                    break;
 
-        // 5. 發射訊號，讓 MovementPhase 解除死鎖並進入 MainSecPhase！
-        _signalBus.Fire<EnemyVisualMoveCompletedSignal>();
+                default:
+                    Debug.LogWarning($"[PieceVisualPresenter] 未處理的 CaptureMode: {signal.Mode}");
+                    break;
+            }
+
+            view.SyncLogicalPosition();
+        }
+
+        // 即使 view 已不存在也要發，讓待命區的排列保持正確
+        _signalBus.Fire(new PieceRemovalPresentedSignal(signal.PieceId, signal.Team, signal.Mode));
+    }
+
+    /// <summary>先移動、落地、命中停頓，再播被吃。</summary>
+    private IEnumerator PlayMoveThenRemoval(
+        PieceView view,
+        Vector3 worldPos,
+        MoveAnimParams anim,
+        PieceRemovedSignal victim)
+    {
+        yield return view.DOMoveArcTo(worldPos, anim.ApexY, anim.Duration, anim.RiseRatio)
+                         .WaitForCompletion();   // tween 被 Kill 時也會繼續往下走
+
+        if (victim == null) yield break;
+
+        yield return new WaitForSeconds(HitPause);
+        PresentRemoval(victim);
+        yield return new WaitForSeconds(RemovalDuration);
+    }
+    #endregion
+}
+
+/// <summary>
+/// Presenter 通知：被吃棋子的演出「現在開始」。
+/// 待命區等協作者聽這個，而不是聽 PieceRemovedSignal，才能等到攻擊者落地後才排列。
+/// 記得在 Installer 宣告：Container.DeclareSignal&lt;PieceRemovalPresentedSignal&gt;();
+/// </summary>
+public class PieceRemovalPresentedSignal
+{
+    public PieceID PieceId { get; }
+    public Team Team { get; }
+    public CaptureMode Mode { get; }
+
+    public PieceRemovalPresentedSignal(PieceID pieceId, Team team, CaptureMode mode)
+    {
+        PieceId = pieceId;
+        Team = team;
+        Mode = mode;
     }
 }

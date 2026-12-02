@@ -77,29 +77,39 @@ public class AIProvider : IPhaseInputProvider
 
     public async Task<List<PendingPieceMove>> GetMovementCommandsAsync()
     {
-        Debug.Log("[AIProvider] AI 開始運算...");
-
-        // 1. 等待 AI 引擎給出答案
-        AIMovement result = await _aiService.ExecuteMoveAsync();
-        var piece = _boardQuery.GetPieceById(result.PieceId);
-
-        if (!result.IsSuccess)
+        try
         {
-            Debug.LogError($"[AIProvider] AI 行動失敗: {result.ErrorMessage}");
-            return new List<PendingPieceMove>(); // 回傳空清單，代表不移動
+            Debug.Log("[AIProvider] AI 開始運算...");
+
+            // 1. 等待 AI 引擎給出答案
+            AIMovement result = await _aiService.ExecuteMoveAsync();
+
+            if (!result.IsSuccess)
+            {
+                Debug.LogError($"[AIProvider] AI 行動失敗: {result.ErrorMessage}");
+                return new List<PendingPieceMove>(); // 回傳空清單，代表不移動
+            }
+
+            var piece = _boardQuery.GetPieceById(result.PieceId);
+            if (piece == null || piece.CurrentPosition == null)
+                return new List<PendingPieceMove>();
+
+            Debug.Log($"[AIProvider] AI 決定移動: 棋子 {result.PieceId} 到 {result.To}");
+            // 2. 轉換為遊戲的指令格式
+            var pendingMove = new PendingPieceMove
+            {
+                PieceId = result.PieceId,
+                From = new Vector2Int(piece.CurrentPosition.X, piece.CurrentPosition.Y),
+                To = new Vector2Int(result.To.X, result.To.Y)
+            };
+
+            return new List<PendingPieceMove> { pendingMove };
         }
-
-        Debug.Log($"[AIProvider] AI 決定移動: 棋子 {result.PieceId} 到 {result.To}");
-
-        // 2. 轉換為遊戲的指令格式
-        var pendingMove = new PendingPieceMove
+        catch (Exception ex)
         {
-            PieceId = result.PieceId,
-            From = new Vector2Int(piece.CurrentPosition.X, piece.CurrentPosition.Y),
-            To = new Vector2Int(result.To.X, result.To.Y)
-        };
-
-        return new List<PendingPieceMove> { pendingMove };
+            Debug.LogError($"[AIProvider] 例外: {ex}");
+            return new List<PendingPieceMove>();
+        }
     }
 }
 #endregion

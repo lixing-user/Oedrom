@@ -28,8 +28,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b55f54f3cadb7c04494b46997849c8cd, type: 2}
   cgSprites:
   - cgName: CG_ArrowOfLove
-    sprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
+    sprite: {fileID: 21300000, guid: e0803baf765bbcc42829018b397381df, type: 3}
   - cgName: CG_LastChance
-    sprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
+    sprite: {fileID: 21300000, guid: 8d8245c3774fb5445b682fe604349731, type: 3}
+  initialBgm: 
+  bgmClips: []
+  sfxClips: []
   phaseSequence: 01000000
   nextChapter: {fileID: 11400000, guid: b36f65eba398d214ab5005f10cf895d3, type: 2}

@@ -15,6 +15,7 @@ MonoBehaviour:
   stepId: Step_SideSBZ_04Cmd
   objective: "\u6307\u793A\u73A9\u5BB6\u5617\u8A66\u5C07standbyzone\u7684\u68CB\u5B50\u653E\u5165\u68CB\u76E4"
   _actionsOnStart:
+  - {fileID: 11400000, guid: d7ae0677e19249a4dae2e85be134746b, type: 2}
   - {fileID: 11400000, guid: 1057bfdd51f3289479d51340d0bd921c, type: 2}
   - {fileID: 11400000, guid: 27899e502cf31b5409fe3118cf860250, type: 2}
   _completionConditions:
@@ -23,4 +24,5 @@ MonoBehaviour:
   _failureConditions: []
   _actionsOnCompletion:
   - {fileID: 11400000, guid: 34b272cf684f32842ab1067c5ed74925, type: 2}
+  - {fileID: 11400000, guid: e837632661fe0384e8539fbba5171103, type: 2}
   _actionsOnFailure: []

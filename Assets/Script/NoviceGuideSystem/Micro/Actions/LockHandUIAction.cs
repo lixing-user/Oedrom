@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// 只把手牌收到右下角 Subtle，不擋輸入
+/// </summary>
 [CreateAssetMenu(fileName = "LockHandUIAction", menuName = "Tutorial/Action/LockHandUI")]
 public class LockHandUIAction : MicroActionSO
 {

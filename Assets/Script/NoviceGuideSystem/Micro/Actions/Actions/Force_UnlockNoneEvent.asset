@@ -9,8 +9,6 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a25c4cb08b999d64e939dc7a63945b7b, type: 3}
+  m_Script: {fileID: 11500000, guid: f331fc8b671ecbd4f862e2ca60ad05e0, type: 3}
   m_Name: Force_UnlockNoneEvent
-  m_EditorClassIdentifier: Assembly-CSharp::ForceRandomEventActionSO
-  SuppressEvent: 0
-  SpecificEvent: {fileID: 0}
+  m_EditorClassIdentifier: Assembly-CSharp::ReleaseRandomEventSuppressionActionSO

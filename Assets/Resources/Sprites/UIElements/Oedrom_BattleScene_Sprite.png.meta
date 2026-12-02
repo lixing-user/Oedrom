@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 5490d7926946fc74885e2f2316689755
+guid: 07906fce0c5ba5f4eb0399ad78f6f502
 TextureImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -100,10 +100,10 @@ TextureImporter:
       name: Oedrom_BattleScene_Sprite_0
       rect:
         serializedVersion: 2
-        x: 64
-        y: 1098
-        width: 1443
-        height: 898
+        x: 34
+        y: 1676
+        width: 335
+        height: 339
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -112,14 +112,80 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 403c31ecd7de2f347a906540605c05a4
-      internalID: -1343438996
+      spriteID: ebf5a772807524041b7687639eb782ee
+      internalID: -1735219118
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
       name: Oedrom_BattleScene_Sprite_1
+      rect:
+        serializedVersion: 2
+        x: 377
+        y: 1676
+        width: 335
+        height: 339
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7e1dd9f545a932242816c621b8af6008
+      internalID: 712192806
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Oedrom_BattleScene_Sprite_2
+      rect:
+        serializedVersion: 2
+        x: 881
+        y: 1707
+        width: 290
+        height: 290
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6c3f912bd4a69344fabb8078325750c8
+      internalID: 1643335307
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Oedrom_BattleScene_Sprite_3
+      rect:
+        serializedVersion: 2
+        x: 1246
+        y: 1507
+        width: 247
+        height: 491
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5130b9abcfe71df48abaf63cd7c12b04
+      internalID: 628770512
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Oedrom_BattleScene_Sprite_4
       rect:
         serializedVersion: 2
         x: 1523
@@ -134,74 +200,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 2ca6459e06f24eb41b04df7d7a2753a7
-      internalID: 1293198784
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Oedrom_BattleScene_Sprite_2
-      rect:
-        serializedVersion: 2
-        x: 64
-        y: 984
-        width: 968
-        height: 46
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 95cea3aa000ab9a48baec8321fd74da6
-      internalID: -1175080108
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Oedrom_BattleScene_Sprite_3
-      rect:
-        serializedVersion: 2
-        x: 64
-        y: 914
-        width: 953
-        height: 45
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 2d6c4785c303f504e86a68a625f6fc2f
-      internalID: -1149132158
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Oedrom_BattleScene_Sprite_4
-      rect:
-        serializedVersion: 2
-        x: 1053
-        y: 45
-        width: 943
-        height: 901
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 7b9270499f8dcdc49b02eef9f5fb896d
-      internalID: 995868488
+      spriteID: a1dd2424375c26d4f9f08e89b8f9c90a
+      internalID: -1810635903
       vertices: []
       indices: 
       edges: []
@@ -210,10 +210,10 @@ TextureImporter:
       name: Oedrom_BattleScene_Sprite_5
       rect:
         serializedVersion: 2
-        x: 66
-        y: 575
-        width: 300
-        height: 301
+        x: 47
+        y: 1272
+        width: 373
+        height: 367
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -222,8 +222,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: c6ca31159306d2042b701fa540777bdc
-      internalID: 1020383635
+      spriteID: 1a2b99f3917fbee4e8e65ccce8a241e0
+      internalID: -1632718292
       vertices: []
       indices: 
       edges: []
@@ -232,10 +232,10 @@ TextureImporter:
       name: Oedrom_BattleScene_Sprite_6
       rect:
         serializedVersion: 2
-        x: 425
-        y: 623
-        width: 92
-        height: 210
+        x: 428
+        y: 1261
+        width: 404
+        height: 397
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -244,8 +244,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 2e949b7defd9df04983f3861c5492a97
-      internalID: -695463995
+      spriteID: 106f8d41e1ed2d74a9bcdb76fe0c0782
+      internalID: 1095043302
       vertices: []
       indices: 
       edges: []
@@ -254,10 +254,10 @@ TextureImporter:
       name: Oedrom_BattleScene_Sprite_7
       rect:
         serializedVersion: 2
-        x: 555
-        y: 623
-        width: 103
-        height: 210
+        x: 861
+        y: 1347
+        width: 327
+        height: 327
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -266,30 +266,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 6cbbd21d5c6e232488c24bfb5dbe4e08
-      internalID: 1092744142
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Oedrom_BattleScene_Sprite_8
-      rect:
-        serializedVersion: 2
-        x: 65
-        y: 136
-        width: 381
-        height: 373
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 5a986b87de0542d43a1f8a17ce0be3df
-      internalID: 2121841759
+      spriteID: 8306919316005644a9c65ec465369ac2
+      internalID: 1092802469
       vertices: []
       indices: 
       edges: []
@@ -298,10 +276,10 @@ TextureImporter:
       name: Oedrom_BattleScene_Sprite_9
       rect:
         serializedVersion: 2
-        x: 454
-        y: 103
-        width: 412
-        height: 439
+        x: 50
+        y: 982
+        width: 409
+        height: 240
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -310,8 +288,118 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: a47b1712359a19a44ad0ab3894778c60
-      internalID: 34596844
+      spriteID: 4f2baa76e6959c54680ff4f01e9a4374
+      internalID: -1256622123
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Oedrom_BattleScene_Sprite_10
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 982
+        width: 427
+        height: 258
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 341655ececb52da4d953038da7664749
+      internalID: -772001518
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Oedrom_BattleScene_Sprite_11
+      rect:
+        serializedVersion: 2
+        x: 1022
+        y: 1004
+        width: 409
+        height: 240
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 092c0a37fe10c114d94754af4edd5439
+      internalID: 723823666
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Oedrom_BattleScene_Sprite_12
+      rect:
+        serializedVersion: 2
+        x: 1444
+        y: 979
+        width: 436
+        height: 265
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 23dac5ed3bcd4604eb342937bda0c5e7
+      internalID: -605531580
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Oedrom_BattleScene_Sprite_13
+      rect:
+        serializedVersion: 2
+        x: 307
+        y: 48
+        width: 810
+        height: 777
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3210a011b2eb51943a3765a8b43a7b7f
+      internalID: -493907048
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Oedrom_BattleScene_Sprite_14
+      rect:
+        serializedVersion: 2
+        x: 1189
+        y: 48
+        width: 810
+        height: 777
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3a41655dcd1d4fd48b243d5f739943e0
+      internalID: 1076054668
       vertices: []
       indices: 
       edges: []
@@ -320,7 +408,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 4f99bf0669e5c9045b4736ca8b5687d5
+    spriteID: ad2f597f96194b04d8972c333877e855
     internalID: 0
     vertices: []
     indices: 
@@ -332,16 +420,21 @@ TextureImporter:
       - key: SpriteEditor.SliceSettings
         value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":64.0,"y":64.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":0,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
-      Oedrom_BattleScene_Sprite_0: -1343438996
-      Oedrom_BattleScene_Sprite_1: 1293198784
-      Oedrom_BattleScene_Sprite_2: -1175080108
-      Oedrom_BattleScene_Sprite_3: -1149132158
-      Oedrom_BattleScene_Sprite_4: 995868488
-      Oedrom_BattleScene_Sprite_5: 1020383635
-      Oedrom_BattleScene_Sprite_6: -695463995
-      Oedrom_BattleScene_Sprite_7: 1092744142
-      Oedrom_BattleScene_Sprite_8: 2121841759
-      Oedrom_BattleScene_Sprite_9: 34596844
+      Oedrom_BattleScene_Sprite_0: -1735219118
+      Oedrom_BattleScene_Sprite_1: 712192806
+      Oedrom_BattleScene_Sprite_10: -772001518
+      Oedrom_BattleScene_Sprite_11: 723823666
+      Oedrom_BattleScene_Sprite_12: -605531580
+      Oedrom_BattleScene_Sprite_13: -493907048
+      Oedrom_BattleScene_Sprite_14: 1076054668
+      Oedrom_BattleScene_Sprite_2: 1643335307
+      Oedrom_BattleScene_Sprite_3: 628770512
+      Oedrom_BattleScene_Sprite_4: -1810635903
+      Oedrom_BattleScene_Sprite_5: -1632718292
+      Oedrom_BattleScene_Sprite_6: 1095043302
+      Oedrom_BattleScene_Sprite_7: 1092802469
+      Oedrom_BattleScene_Sprite_8: 1624496719
+      Oedrom_BattleScene_Sprite_9: -1256622123
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

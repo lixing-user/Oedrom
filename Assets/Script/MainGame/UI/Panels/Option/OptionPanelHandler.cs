@@ -1,51 +1,27 @@
+using System;
 using System.Collections;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using Zenject;
 
 // Presenter: 協調Model和View之間的互動，處理業務邏輯
 public class OptionPanelHandler : MonoBehaviour
 {
     [Inject] private GameSettingManager _settingManager;
+    [Inject] private OptionPanel _optionPanel;
 
-    private OptionPanel _optionPanel;
+    private static readonly AudioChannel[] AllChannels =
+    (AudioChannel[])Enum.GetValues(typeof(AudioChannel));
 
-    public static OptionPanelHandler Instance { get; private set; }
 
     #region 初始化
-
-    void OnEnable()
+    private void Start()
     {
-        SceneManager.sceneLoaded += OnSceneLoaded;
-    }
-    void OnDisable()
-    {
-        SceneManager.sceneLoaded -= OnSceneLoaded;
-        UnsubscribeFromView();
-        UnsubscribeFromModel();
-    }
-
-    void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-    {
-        StartCoroutine(DeferredBind());
-    }
-    private IEnumerator DeferredBind()
-    {
-        yield return null; // 等待一幀，讓場景完全初始化
-        FindAndBindOptionPanel();
-    }
-
-    public void FindAndBindOptionPanel()
-    {
-        // 嘗試查找 SettingPanelUI
-        _optionPanel = FindObjectOfType<OptionPanel>();
-
         if (_optionPanel != null)
         {
             BindView();
             BindModel();
             InitializeView();
-            CloseOptionPanel();
+            _optionPanel.Hide();
             Debug.Log("OptionPanel found and assigned.");
         }
         else
@@ -53,24 +29,31 @@ public class OptionPanelHandler : MonoBehaviour
             Debug.LogWarning("SettingPanelUI not found in the current scene.");
         }
     }
+
+    private void OnDestroy()
+    {
+        UnsubscribeFromView();
+        UnsubscribeFromModel();
+    }
+
     private void InitializeView()
     {
         if (_optionPanel == null || _settingManager == null) return;
 
-        _optionPanel.UpdateVolumeSlider(_settingManager.Volume);
+        foreach (AudioChannel channel in AllChannels)
+        {
+            _optionPanel.UpdateVolumeSlider(channel, _settingManager.GetVolume(channel));
+        }
         _optionPanel.UpdateQualityDropdown(_settingManager.QualityIndex);
         _optionPanel.UpdateFullscreenToggle(_settingManager.IsFullscreen);
-
-        // 初始化解析度選項
-        int currentResolutionIndex = _settingManager.GetCurrentResolutionIndex();
-        _optionPanel.InitializeResolutionOptions(_settingManager.Resolutions, currentResolutionIndex);
+        _optionPanel.InitializeResolutionOptions(_settingManager.Resolutions, _settingManager.ResolutionIndex);
     }
     #endregion
 
     #region Private Methods _ 處理ModelView事件
-    private void OnVolumeChanged(float value)
+    private void OnVolumeChanged(AudioChannel channel, float value)
     {
-        _settingManager?.SetVolume(value);
+        _settingManager?.SetVolume(channel, value);
     }
     private void OnQualityChanged(int value)
     {
@@ -85,9 +68,9 @@ public class OptionPanelHandler : MonoBehaviour
         _settingManager?.SetFullscreen(value);
     }
 
-    private void UpdateViewVolume(float value)
+    private void UpdateViewVolume(AudioChannel channel, float value)
     {
-        _optionPanel?.UpdateVolumeSlider(value);
+        _optionPanel?.UpdateVolumeSlider(channel, value);
     }
     private void UpdateViewQuality(int index)
     {
@@ -155,6 +138,7 @@ public class OptionPanelHandler : MonoBehaviour
     public void CloseOptionPanel()
     {
         _optionPanel?.Hide();
+        _settingManager?.SaveSettings();
     }
     #endregion
 }

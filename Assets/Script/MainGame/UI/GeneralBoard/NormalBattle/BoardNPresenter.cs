@@ -53,6 +53,7 @@ public class BoardNPresenter : MonoBehaviour
         view.OnBackMainGameRequest += OnExitBattleRequest;
         view.OnChaseBattleRequest += OnEngageCBRequest;
         view.OnBackClicked += OnBackClicked;
+        view.OnCBSBackClicked += OnCBSBackClicked;
     }
 
     private void UnbindViewEvents()
@@ -64,6 +65,7 @@ public class BoardNPresenter : MonoBehaviour
         view.OnBackMainGameRequest -= OnExitBattleRequest;
         view.OnChaseBattleRequest -= OnEngageCBRequest;
         view.OnBackClicked -= OnBackClicked;
+        view.OnCBSBackClicked -= OnCBSBackClicked;
     }
     #endregion
 
@@ -169,7 +171,12 @@ public class BoardNPresenter : MonoBehaviour
 
     private void OnBackClicked()
     {
-        view.HideAllPanels();
+        view.HideMGFScenePanel();
+    }
+
+    private void OnCBSBackClicked()
+    {
+        view.HideCBSScenePanel();
     }
     #endregion
 

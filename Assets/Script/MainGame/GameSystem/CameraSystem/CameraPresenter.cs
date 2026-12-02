@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using Unity.Cinemachine;
 using UnityEngine;
@@ -78,7 +77,7 @@ public class CameraPresenter : MonoBehaviour, ICameraPresenter
         _signalBus.Subscribe<CameraFocusRequestSignal>(OnFocusRequested);
         _signalBus.Subscribe<CameraLockStateSignal>(OnCameraLockStateChanged);
         _signalBus.Subscribe<CameraModeRequestSignal>(OnCameraModeRequested);
-        _signalBus.Subscribe<ResetCameraToDefaultSignal>(signal => RequestDefaultMode(true));
+        _signalBus.Subscribe<ResetCameraToDefaultSignal>(OnResetCameraRequested);
 
         _signalBus.Subscribe<MarkTargetPieceSignal>(OnTargetMarked);
 
@@ -108,7 +107,7 @@ public class CameraPresenter : MonoBehaviour, ICameraPresenter
         _signalBus.Unsubscribe<CameraFocusRequestSignal>(OnFocusRequested);
         _signalBus.Unsubscribe<CameraLockStateSignal>(OnCameraLockStateChanged);
         _signalBus.Unsubscribe<CameraModeRequestSignal>(OnCameraModeRequested);
-        _signalBus.Unsubscribe<ResetCameraToDefaultSignal>(signal => RequestDefaultMode(true));
+        _signalBus.Unsubscribe<ResetCameraToDefaultSignal>(OnResetCameraRequested);
         _signalBus.TryUnsubscribe<MarkTargetPieceSignal>(OnTargetMarked);
     }
     #endregion
@@ -187,6 +186,11 @@ public class CameraPresenter : MonoBehaviour, ICameraPresenter
     private void OnCameraLockStateChanged(CameraLockStateSignal signal)
     {
         LockCamera(signal.RequesterId, signal.IsLocked);
+    }
+
+    private void OnResetCameraRequested(ResetCameraToDefaultSignal signal)
+    {
+        RequestDefaultMode(true);
     }
 
     private void OnTargetMarked(MarkTargetPieceSignal signal)
@@ -367,7 +371,9 @@ public class CameraPresenter : MonoBehaviour, ICameraPresenter
     #region Focus Mode 運鏡邏輯 
     private System.Collections.IEnumerator MoveFocusLocatorToTarget(Transform target)
     {
-        Vector3 targetPosition = target.position + new Vector3(0, 2, -5); // 目標前方偏上位置
+        float targetScale = target.localScale.y;
+        Vector3 dynamicOffset = focusOffset * targetScale;
+        Vector3 targetPosition = target.position + dynamicOffset; // 目標前方偏上位置
         float duration = 0.5f;
         float elapsed = 0f;
         Vector3 startPosition = vcamFCLocator.transform.position;

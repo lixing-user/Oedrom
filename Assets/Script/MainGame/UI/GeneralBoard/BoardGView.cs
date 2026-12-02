@@ -19,23 +19,34 @@ public class BoardGView : MonoBehaviour, IBoardGView
     public event System.Action OnBackClicked;
     #endregion
 
+    #region LifeCycle
     void Start()
     {
         HideEndBattleUI();
         HideEndScreens();
 
-        CloseResultButton.OnClicked += () => OnCloseResultConfirmed?.Invoke();
+        CloseResultButton.OnClicked += OnCloseResultButtonClicked;
 
-        VictoryScreen.OnBackRequested += () => OnBackClicked?.Invoke();
-        DefeatScreen.OnBackRequested += () => OnBackClicked?.Invoke();
+        VictoryScreen.OnBackRequested += OnBackButtonClicked;
+        DefeatScreen.OnBackRequested += OnBackButtonClicked;
     }
     void OnDestroy()
     {
-        CloseResultButton.OnClicked -= () => OnCloseResultConfirmed?.Invoke();
+        CloseResultButton.OnClicked -= OnCloseResultButtonClicked;
 
-        VictoryScreen.OnBackRequested -= () => OnBackClicked?.Invoke();
-        DefeatScreen.OnBackRequested += () => OnBackClicked?.Invoke();
+        VictoryScreen.OnBackRequested -= OnBackButtonClicked;
+        DefeatScreen.OnBackRequested -= OnBackButtonClicked;
     }
+
+    private void OnCloseResultButtonClicked()
+    {
+        OnCloseResultConfirmed?.Invoke();
+    }
+    private void OnBackButtonClicked()
+    {
+        OnBackClicked?.Invoke();
+    }
+    #endregion
 
     public void ShowEndBattleUI()
     {

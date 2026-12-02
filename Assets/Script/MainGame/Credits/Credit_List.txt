@@ -1,22 +1,23 @@
 [Scroll]
 Game Designer
-A
+李秉晏
 
 Programmer
-A
+李秉晏
 
 Art Designer 
-A
+李秉晏
+島波銀時（CG協力）
 
 Screen Writer
-A
+李秉晏
 
 Audio Designer
-B
+Yui Max Lin
 
 Project Advisor
-C
-D
+李俊逸 主任
+陳建宏 老師
 
 ---
 [ShowPanel: 0] 

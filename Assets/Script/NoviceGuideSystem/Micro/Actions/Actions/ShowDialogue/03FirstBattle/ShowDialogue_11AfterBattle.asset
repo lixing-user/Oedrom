@@ -16,15 +16,18 @@ MonoBehaviour:
   - speaker: {fileID: 11400000, guid: 9331a4f5fa421eb4db22bc3808f4000a, type: 2}
     emotion: 0
     content: "\u5E79\u5F97\u6F02\u4EAE\uFF0C\u5144\u5F1F\u3002"
-    anchor: 3
+    anchor: 4
+    size: 0
     pauseAfterThisLine: 0
   - speaker: {fileID: 11400000, guid: cf8e851864496944e82b33749f2289d7, type: 2}
     emotion: 0
     content: "\u55EF\uFF0C\u9019\u7121\u7591\u662F\u4E00\u6B21\u512A\u79C0\u7684\u6307\u63EE\uFF01"
-    anchor: 3
+    anchor: 4
+    size: 0
     pauseAfterThisLine: 0
   - speaker: {fileID: 11400000, guid: cf8e851864496944e82b33749f2289d7, type: 2}
     emotion: 0
     content: "\u90A3\u9EBC\uFF0C\u56DE\u53BB\u6C99\u76E4\u770B\u770B\u6230\u5834\u7684\u5C40\u52E2\u5427\u3002"
-    anchor: 3
+    anchor: 4
+    size: 0
     pauseAfterThisLine: 0

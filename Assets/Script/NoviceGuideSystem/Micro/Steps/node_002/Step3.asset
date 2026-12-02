@@ -15,9 +15,12 @@ MonoBehaviour:
   stepId: Step_003Cmd
   objective: "\u9EDE\u6309\u78BA\u8A8D\u79FB\u52D5\u4F4D\u7F6E\u7684\u6309\u9215"
   _actionsOnStart:
+  - {fileID: 11400000, guid: 97424ff534a3d554095a634a556af228, type: 2}
   - {fileID: 11400000, guid: 0d9988468e513cf4ab43be4144194e52, type: 2}
   - {fileID: 11400000, guid: 37ebff11c40ffd34d87d3f8ddfdc1a49, type: 2}
   _completionConditions:
   - {fileID: 11400000, guid: 82ac9f1a35430674987864ed56a16ce3, type: 2}
+  _failureConditions: []
   _actionsOnCompletion:
   - {fileID: 11400000, guid: 34b272cf684f32842ab1067c5ed74925, type: 2}
+  _actionsOnFailure: []

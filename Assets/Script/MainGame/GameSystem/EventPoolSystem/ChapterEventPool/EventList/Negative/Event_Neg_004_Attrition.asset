@@ -42,7 +42,7 @@ MonoBehaviour:
     optionName: "\u5F37\u884C\u7A81\u7834"
     description: "\u6E1B\u5C112\u679A\u68CB\u5B50\u62B5\u6D88\u6548\u679C"
     effects:
-    - effectType: 5
+    - effectType: 8
       targetResource: 0
       sourceResource: 0
       targetPieceType: 0

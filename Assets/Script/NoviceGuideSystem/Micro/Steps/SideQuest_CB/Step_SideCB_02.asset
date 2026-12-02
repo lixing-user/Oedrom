@@ -16,6 +16,10 @@ MonoBehaviour:
   objective: 
   _actionsOnStart:
   - {fileID: 11400000, guid: 33808746c7d8b7446b9612570bd01e95, type: 2}
+  - {fileID: 11400000, guid: 5afa20ac168c77f4cbe651a08f21633f, type: 2}
   _completionConditions:
   - {fileID: 11400000, guid: ff17c1b978c4a694cb4e47e13f348793, type: 2}
-  _actionsOnCompletion: []
+  _failureConditions: []
+  _actionsOnCompletion:
+  - {fileID: 11400000, guid: 34b272cf684f32842ab1067c5ed74925, type: 2}
+  _actionsOnFailure: []

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: King
   m_EditorClassIdentifier: 
   type: 6
-  defaultIcon: {fileID: -1545431140, guid: ff649c69a6aba704d878728436277a19, type: 3}
+  defaultIcon: {fileID: 21300000, guid: ff649c69a6aba704d878728436277a19, type: 3}
   baseCost: 0
   prefab3D: {fileID: 2254573151814923478, guid: 4f7e7711c53da402f92851dd30f100f5, type: 3}
   prefab2D: {fileID: 8696891541936616626, guid: 990ad26db2bc67949b9bf390cbc950ab, type: 3}

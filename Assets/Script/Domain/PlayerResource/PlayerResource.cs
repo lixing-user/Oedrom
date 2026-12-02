@@ -17,13 +17,13 @@ public class PlayerResource
     private const float maxMorale = 10f;
     private const float maxPopularity = 10f;
     private const float maxSupply = 500f;
-    private const float maxCoin = 10000f;
+    private const float maxCoin = 30000f;
     private const float minValue = 0f;
 
     private const float DefaultMorale = 5f;
     private const float DefaultPopularity = 5f;
-    private const float DefaultSupply = 500f;
-    private const float DefaultCoin = 5000f;
+    private const float DefaultSupply = 250f;
+    private const float DefaultCoin = 2000f;
 
     private const float DefaultSupplyReplenishment = 50f;
 

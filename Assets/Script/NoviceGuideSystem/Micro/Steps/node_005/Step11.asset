@@ -15,6 +15,7 @@ MonoBehaviour:
   stepId: Step_011Conv
   objective: "\u89C0\u770B\u6559\u5B78\u8207\u5C0D\u8A71\u6846\uFF0C\u89E3\u91CB\u5373\u5C07\u958B\u555F\u7684\u65B0\u529F\u80FD\u3002"
   _actionsOnStart:
+  - {fileID: 11400000, guid: 97424ff534a3d554095a634a556af228, type: 2}
   - {fileID: 11400000, guid: 60fc864b8be0613429dbe5baa040fc03, type: 2}
   _completionConditions:
   - {fileID: 11400000, guid: a9c2ae3057457d84f9a1e6bd73de7773, type: 2}

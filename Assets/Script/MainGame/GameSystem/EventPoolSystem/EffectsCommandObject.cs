@@ -266,15 +266,34 @@ public class AddCardEffect : IEventEffect
     }
 }
 
-//public class RemoveCardEffect : IEventEffect
-//{
-//    public string EffectId => "remove_card_from_deck";
+public class RemoveCardEffect : IEventEffect
+{
+    public string EffectId => "remove_card_from_deck";
 
-//    private readonly ChessPieceType _type;
-//    private readonly Team _team;
-//    private readonly int _amount;
-//    private readonly List<ChessPieceType> _randomPool;
-//}
+    private readonly ChessPieceType _type;   // None = 隨機
+    private readonly int _flatAmount;
+    private readonly float _percent;         // 0~1，依當前手牌數計算
+
+    public RemoveCardEffect(ChessPieceType type, int flatAmount, float percent)
+    {
+        _type = type; _flatAmount = flatAmount; _percent = percent;
+    }
+
+    public bool CanExecute(IEffectContext context) => context.PlayerHand.Cards.Count > 0;
+
+    public void Execute(IEffectContext context)
+    {
+        int handCount = context.PlayerHand.Cards.Count;
+        int amount = _flatAmount + Mathf.CeilToInt(handCount * _percent);
+        if (amount <= 0) return;
+
+        int removed = (_type == ChessPieceType.None)                    // 無指定類型，隨機棄牌
+            ? context.DeckService.DiscardRandomCards(amount)            
+            : context.DeckService.DiscardCardsByType(_type, amount);    // 指定類型棄牌
+
+        Debug.Log($"[RemoveCardEffect] 要求 {amount}，實際移除 {removed}");
+    }
+}
 #endregion
 
 #region Trigger Battle Effects

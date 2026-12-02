@@ -32,21 +32,46 @@ public class ResourceHeadupView : MonoBehaviour, IPointerEnterHandler, IPointerE
     [Header("Quest Panel References")]
     [SerializeField] private RectTransform _questPanelRect;
     [SerializeField] private CanvasGroup _questCanvasGroup;
+    [SerializeField] private HeadupHoverZone _questHoverZone;
 
     [Header("Quest Panel Positions")]
     [SerializeField] private Vector2 _questStandardPos = Vector2.zero;
     [SerializeField] private Vector2 _questSubtlePos = new Vector2(200, 0);
     #endregion
 
+    // 資源面板判定
     public event Action OnPointerEntered;
     public event Action OnPointerExited;
 
-    private Tweener _currentTween;
-    private Sequence _activeSequence;
+    // 任務面板判定（獨立的 HeadupHoverZone）
+    public event Action OnQuestPointerEntered;
+    public event Action OnQuestPointerExited;
+
+    // 兩組各自一條 Sequence，互不干擾
+    private Sequence _resourceSequence;
+    private Sequence _questSequence;
 
     private CanvasGroup Group => _canvasGroup ??= GetComponent<CanvasGroup>();
 
-    private void OnDestroy() => _activeSequence?.Kill();
+
+    private void OnEnable()
+    {
+        if (_questHoverZone == null) return;
+        _questHoverZone.PointerEntered += HandleQuestZoneEntered;
+        _questHoverZone.PointerExited += HandleQuestZoneExited;
+    }
+
+    private void OnDisable()
+    {
+        if (_questHoverZone == null) return;
+        _questHoverZone.PointerEntered -= HandleQuestZoneEntered;
+        _questHoverZone.PointerExited -= HandleQuestZoneExited;
+    }
+    private void OnDestroy()
+    {
+        _resourceSequence?.Kill();
+        _questSequence?.Kill();
+    }
 
     public void OnPointerEnter(PointerEventData eventData)
     {
@@ -57,13 +82,14 @@ public class ResourceHeadupView : MonoBehaviour, IPointerEnterHandler, IPointerE
     {
         OnPointerExited?.Invoke();
     }
+    private void HandleQuestZoneEntered() => OnQuestPointerEntered?.Invoke();
+    private void HandleQuestZoneExited() => OnQuestPointerExited?.Invoke();
 
 
-    public void TransitionTo(UIVisibilityHeadupMode mode, bool immediate = false)
+    #region Transitions
+    public void TransitionResourcesTo(UIVisibilityHeadupMode mode, bool immediate = false)
     {
-        #region Resource Headup Transition
-        _activeSequence?.Kill();
-        _activeSequence = DOTween.Sequence();
+        _resourceSequence?.Kill();
 
         bool isStandard = mode == UIVisibilityHeadupMode.Standard;
 
@@ -76,34 +102,36 @@ public class ResourceHeadupView : MonoBehaviour, IPointerEnterHandler, IPointerE
             _topRowContainer.anchoredPosition = targetTopPos;
             _bottomRowContainer.anchoredPosition = targetBottomPos;
             Group.alpha = targetAlpha;
+            return;
         }
-        else
-        {
-            _activeSequence = DOTween.Sequence();
-            _activeSequence.Join(_topRowContainer.DOAnchorPos(targetTopPos, _transitionDuration));
-            _activeSequence.Join(_bottomRowContainer.DOAnchorPos(targetBottomPos, _transitionDuration));
-            _activeSequence.Join(Group.DOFade(targetAlpha, _transitionDuration));
-            _activeSequence.SetEase(_transitionEase);
-        }
-        #endregion
 
-        #region Quest Panel Transition
-        if (_questPanelRect != null && _questCanvasGroup != null)
-        {
-            Vector2 targetQuestPos = isStandard ? _questStandardPos : _questSubtlePos;
-            float targetQuestAlpha = isStandard ? 1f : 0.2f;
-            if (immediate)
-            {
-                _questPanelRect.anchoredPosition = targetQuestPos;
-                _questCanvasGroup.alpha = targetQuestAlpha;
-            }
-            else
-            {
-                _activeSequence.Join(_questPanelRect.DOAnchorPos(targetQuestPos, _transitionDuration));
-                _activeSequence.Join(_questCanvasGroup.DOFade(targetQuestAlpha, _transitionDuration));
-            }
-            _activeSequence.SetEase(_transitionEase);
-        }
-        #endregion
+        _resourceSequence = DOTween.Sequence();
+        _resourceSequence.Join(_topRowContainer.DOAnchorPos(targetTopPos, _transitionDuration).SetEase(_transitionEase));
+        _resourceSequence.Join(_bottomRowContainer.DOAnchorPos(targetBottomPos, _transitionDuration).SetEase(_transitionEase));
+        _resourceSequence.Join(Group.DOFade(targetAlpha, _transitionDuration).SetEase(_transitionEase));
     }
+
+    public void TransitionQuestTo(UIVisibilityHeadupMode mode, bool immediate = false)
+    {
+        if (_questPanelRect == null || _questCanvasGroup == null) return;
+
+        _questSequence?.Kill();
+
+        bool isStandard = mode == UIVisibilityHeadupMode.Standard;
+
+        Vector2 targetQuestPos = isStandard ? _questStandardPos : _questSubtlePos;
+        float targetQuestAlpha = isStandard ? 1f : 0.2f;
+
+        if (immediate)
+        {
+            _questPanelRect.anchoredPosition = targetQuestPos;
+            _questCanvasGroup.alpha = targetQuestAlpha;
+            return;
+        }
+
+        _questSequence = DOTween.Sequence();
+        _questSequence.Join(_questPanelRect.DOAnchorPos(targetQuestPos, _transitionDuration).SetEase(_transitionEase));
+        _questSequence.Join(_questCanvasGroup.DOFade(targetQuestAlpha, _transitionDuration).SetEase(_transitionEase));
+    }
+    #endregion
 }

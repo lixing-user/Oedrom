@@ -190,8 +190,8 @@ public class TutorialOverrideService : ITutorialOverrideService
         _lockedFeatures.Clear();
         _forcedAIMoves.Clear();
         _forcedEvents.Clear();
-        ClearRestrictions();    
-        //_forcedCardDraws.Clear();
+        ClearRestrictions();
+        _isRandomEventSuppressed = false;
     }
 
     public void ClearRestrictions()

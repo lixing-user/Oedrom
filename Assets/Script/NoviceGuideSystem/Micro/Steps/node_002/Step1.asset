@@ -15,6 +15,7 @@ MonoBehaviour:
   stepId: Step_001Cmd
   objective: "\u5C07\u201CKnight\u201D\u5361\u724C\u653E\u7F6E\u5230\u68CB\u76E4\u4E0A"
   _actionsOnStart:
+  - {fileID: 11400000, guid: 4d4b627c070f816409602ba5d4620753, type: 2}
   - {fileID: 11400000, guid: 10ccf2c56e20bb340a2e9d83d847c0b9, type: 2}
   - {fileID: 11400000, guid: eb9f9470332213b4db8b34d07f20fed8, type: 2}
   - {fileID: 11400000, guid: b8c8de95abd8db14186f6a0e8a0aa0a8, type: 2}
@@ -24,4 +25,5 @@ MonoBehaviour:
   _actionsOnCompletion:
   - {fileID: 11400000, guid: 773e018d605ab9f478d27a01895c0527, type: 2}
   - {fileID: 11400000, guid: 34b272cf684f32842ab1067c5ed74925, type: 2}
+  - {fileID: 11400000, guid: e837632661fe0384e8539fbba5171103, type: 2}
   _actionsOnFailure: []

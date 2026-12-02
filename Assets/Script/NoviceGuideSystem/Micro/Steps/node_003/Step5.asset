@@ -17,9 +17,11 @@ MonoBehaviour:
   _actionsOnStart:
   - {fileID: 11400000, guid: 7d2e94b2bc4dc6c42a36e030922a7332, type: 2}
   - {fileID: 11400000, guid: 74a66748262b86148b96bdf0ddae799c, type: 2}
+  - {fileID: 11400000, guid: 4d4b627c070f816409602ba5d4620753, type: 2}
   _completionConditions:
   - {fileID: 11400000, guid: fc5134b2f621b3145a470c02a7cfa18f, type: 2}
   _failureConditions: []
   _actionsOnCompletion:
   - {fileID: 11400000, guid: 34b272cf684f32842ab1067c5ed74925, type: 2}
+  - {fileID: 11400000, guid: e837632661fe0384e8539fbba5171103, type: 2}
   _actionsOnFailure: []

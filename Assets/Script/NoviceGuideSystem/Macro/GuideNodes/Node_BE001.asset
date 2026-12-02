@@ -18,9 +18,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: eb281b432adf55744bf63e67be96ad0f, type: 2}
   actionsOnStart:
   - {fileID: 11400000, guid: ecfd4af327cf04445ac83d5d194a02e8, type: 2}
-  - {fileID: 11400000, guid: 6701c092bd8a1824cbd7f5e25167b17d, type: 2}
+  - {fileID: 11400000, guid: 5c5bf503d7de1b04d981de67a391d004, type: 2}
   - {fileID: 11400000, guid: 6d567514fde22ac4d9eccbb40c9ab3fa, type: 2}
   completionConditions:
-  - {fileID: 11400000, guid: 1a5aeaba69387b64aaf4dd803fe6c8ed, type: 2}
+  - {fileID: 11400000, guid: c91951b8934afa7458ff5bfba6ca13ca, type: 2}
   actionsOnComplete:
   - {fileID: 11400000, guid: 5d17ab1ccd13e304584547c4b5667a2d, type: 2}

@@ -16,6 +16,7 @@ MonoBehaviour:
   objective: "\u8B93\u73A9\u5BB6\u7E7C\u7E8C\u5B8C\u6210\u4F48\u9663\u5F8C\u958B\u59CB\u6230\u9B25"
   _actionsOnStart:
   - {fileID: 11400000, guid: a49a099d27f77fc46b69390a023a8c72, type: 2}
+  - {fileID: 11400000, guid: e837632661fe0384e8539fbba5171103, type: 2}
   _completionConditions:
   - {fileID: 11400000, guid: a9c2ae3057457d84f9a1e6bd73de7773, type: 2}
   - {fileID: 11400000, guid: bae436d493da99f4c85ec71df43d2a06, type: 2}

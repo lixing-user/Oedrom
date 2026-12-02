@@ -16,30 +16,36 @@ MonoBehaviour:
   - speaker: {fileID: 11400000, guid: cf8e851864496944e82b33749f2289d7, type: 2}
     emotion: 0
     content: "\u9019\u6A23\uFF0C\u61C9\u8A72\u6C92\u554F\u984C\u4E86\u5427\uFF1F"
-    anchor: 3
+    anchor: 4
+    size: 0
     pauseAfterThisLine: 0
   - speaker: {fileID: 11400000, guid: 81aea06fad86aa54f8460e7faea9602d, type: 2}
     emotion: 0
     content: "\u5927\u6982\u3002"
-    anchor: 3
+    anchor: 4
+    size: 0
     pauseAfterThisLine: 0
   - speaker: {fileID: 11400000, guid: cf8e851864496944e82b33749f2289d7, type: 2}
     emotion: 0
     content: "\u5225\u7DCA\u5F35\uFF0C\u96A8\u6642\u90FD\u53EF\u4EE5\u7FFB\u95B1\u300C\u6307\u5F15\u4E4B\u66F8\u300D\uFF0C\u56DE\u60F3\u5404\u500B\u5175\u7A2E\u7684\u7279\u6027\u3002"
-    anchor: 3
+    anchor: 4
+    size: 0
     pauseAfterThisLine: 0
   - speaker: {fileID: 11400000, guid: 81aea06fad86aa54f8460e7faea9602d, type: 2}
     emotion: 0
     content: "\u597D\u3002"
-    anchor: 3
+    anchor: 4
+    size: 0
     pauseAfterThisLine: 0
   - speaker: {fileID: 11400000, guid: 81aea06fad86aa54f8460e7faea9602d, type: 2}
     emotion: 0
     content: "\u4E0D\u904E\uFF0C\u6642\u9593\u4E5F\u5DEE\u4E0D\u591A\u5230\u4E86\u3002"
-    anchor: 3
+    anchor: 4
+    size: 0
     pauseAfterThisLine: 0
   - speaker: {fileID: 11400000, guid: 81aea06fad86aa54f8460e7faea9602d, type: 2}
     emotion: 0
     content: "\u300C\u4ED6\u5011\u300D\u4F86\u4E86\u3002"
-    anchor: 3
+    anchor: 4
+    size: 0
     pauseAfterThisLine: 0

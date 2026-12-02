@@ -3,10 +3,13 @@ using DG.Tweening;
 using UnityEngine;
 using Zenject;
 
-
+//[RequireComponent(typeof(PieceFacing))]
 public class PieceView : MonoBehaviour
 {
     #region 屬性
+    [SerializeField] private PieceFacing _facing;
+    [SerializeField] private bool _currentReversed;   // 僅供 Inspector 除錯
+
     [Header("棋子基本信息")]
     [SerializeField] private string _pieceIdValue;
     [SerializeField] private string _sourceCardIdValue;
@@ -16,6 +19,10 @@ public class PieceView : MonoBehaviour
     [SerializeField] private int _currentY;
     [SerializeField] private Team _currentTeam;
 
+    [Header("Target Flag")]
+    [SerializeField] private Collider _heightReferenceCollider; // 留空則自動抓子物件的 Collider
+    [SerializeField] private float _flagMargin = 0.3f;          // 旗幟離碰撞盒頂端的距離（棋子本地單位）
+
     [Inject] private ChessPiece _model;
     [Inject] private BoardSettings _settings;
     [Inject(Id = "InitialPosition")] private Vector3 _initialPos;
@@ -23,14 +30,20 @@ public class PieceView : MonoBehaviour
     protected MeshRenderer[] _renderers;
     protected MaterialPropertyBlock _block;
     private Material _teamMaterial;
+    private bool _isTemporaryMaterial; // 是否使用暫時材質（例如待命區），不覆蓋隊伍材質
 
+    private Vector3 _baseScale;
     #endregion
 
     #region 初始化
     private void Awake()
     {
+        if (_facing == null) _facing = GetComponent<PieceFacing>();
         InitializeRenderer();
-        //gameObject.layer = LayerMask.NameToLayer("Pieces");
+
+        _baseScale = transform.localScale;   // 保留 prefab 原始尺寸
+        ApplySize();
+
         if (_model != null)
         {
             _pieceIdValue = _model.Id.ToString();
@@ -46,6 +59,9 @@ public class PieceView : MonoBehaviour
                 _currentY = pos.Y;
                 _currentTeam = _model.Team;
             }
+
+            _currentReversed = _model.IsReversed;
+            RefreshFacing();   // 讀檔、開局擺放：由 Model 決定底座方向
         }
     }
 
@@ -70,29 +86,34 @@ public class PieceView : MonoBehaviour
         UpdateWorldPosition(worldPos);
     }
 
-    public void SetYRotation(float yAngle)
-    {
-        transform.rotation = Quaternion.Euler(0, yAngle, 0);
-    }
-
     public Vector3 GetTargetScale()
     {
-        //transform.localScale = scale;
-        float scale = _settings != null ? _settings.PieceVisualSize : 1.0f;
-        return Vector3.one * scale;
+        float size = _settings != null ? _settings.PieceVisualSize : 1f;
+        return _baseScale * size;
     }
+
+    public void ApplySize() => transform.localScale = GetTargetScale();
 
     public void SetMaterial(Material material)
     {
         _teamMaterial = material;
+        _isTemporaryMaterial = false;
         ApplyMaterial(material);
     }
 
     /// 暫時換成其他材質（例如待命區），不覆蓋隊伍材質
-    public void SetTemporaryMaterial(Material material) => ApplyMaterial(material);
+    public void SetTemporaryMaterial(Material material) 
+    {
+        _isTemporaryMaterial = true; 
+        ApplyMaterial(material);
+    }
 
     /// 還原成隊伍材質（從待命區回到棋盤時呼叫）
-    public void RestoreTeamMaterial() => ApplyMaterial(_teamMaterial);
+    public void RestoreTeamMaterial() 
+    { 
+        _isTemporaryMaterial = false; 
+        ApplyMaterial(_teamMaterial); 
+    }
 
     private void ApplyMaterial(Material material)
     {
@@ -119,22 +140,20 @@ public class PieceView : MonoBehaviour
         // 1. 改變材質顏色 (這裡假設你用 MaterialPropertyBlock 控制顏色)
         if (_block == null) _block = new MaterialPropertyBlock();
 
-        // 根據新隊伍設定顏色，這部分依你的 Shader 屬性名稱為準 (例如 "_Color" 或 "_BaseColor")
-        Color teamColor = (newTeam == Team.White) ? Color.white : Color.black;
-        _block.SetColor("_BaseColor", teamColor);
-        foreach (var r in _renderers)
+        var mat = GetTeamMaterial(newTeam);
+        if (mat != null)
         {
-            r.SetPropertyBlock(_block);
+            _teamMaterial = mat;                              // 更新隊伍材質
+            if (!_isTemporaryMaterial) ApplyMaterial(mat);    // 待命期間不蓋掉暫時材質
         }
+        RefreshFacing(newTeam);
+    }
 
-        // 2. 改變面向 (同你 Registry 的邏輯，讓它馬上轉向)
-        float targetYRotation = (newTeam == Team.White) ? 0f : 180f;
-
-        // 你可以選擇直接轉向：
-        transform.rotation = Quaternion.Euler(0, targetYRotation, 0);
-
-        // 或者是如果你有寫 DOTween 等動畫，這裡可以做個平滑旋轉：
-        // transform.DORotate(new Vector3(0, targetYRotation, 0), 0.5f);
+    private Material GetTeamMaterial(Team team)
+    {
+        var mats = _settings != null ? _settings.TeamMaterials : null;
+        int i = (int)team;
+        return (mats != null && i >= 0 && i < mats.Length) ? mats[i] : null;
     }
 
     public void SetLayer(string layerName)
@@ -151,6 +170,7 @@ public class PieceView : MonoBehaviour
                 _currentX = _model.CurrentPosition.X;
                 _currentY = _model.CurrentPosition.Y;
                 _currentTeam = _model.Team;
+                _currentReversed = _model.IsReversed;
             }
             else
             {
@@ -158,14 +178,52 @@ public class PieceView : MonoBehaviour
                 _currentX = -1;
                 _currentY = -1;
                 _currentTeam = _model.Team;
+                _currentReversed = _model.IsReversed;
             }
         }
     }
+
+
+    /// <summary>旗幟最低點，位於 PieceView 根節點的「本地 Y」</summary>
+    public float GetFlagLocalHeight(float fallback = 1.5f)
+    {
+        var col = _heightReferenceCollider != null
+            ? _heightReferenceCollider
+            : GetComponentInChildren<Collider>();
+
+        // 沒有 collider，或出生動畫 scale 剛好為 0 時，避免除以零
+        if (col == null || Mathf.Abs(transform.lossyScale.y) < 0.0001f)
+            return fallback + _flagMargin;
+
+        Vector3 topWorld = col is BoxCollider box
+            ? box.transform.TransformPoint(box.center + Vector3.up * (box.size.y * 0.5f))
+            : new Vector3(col.bounds.center.x, col.bounds.max.y, col.bounds.center.z);
+
+        // 轉回根節點本地座標，Pool 直接當 localPosition.y 用，縮放會自動抵銷
+        return transform.InverseTransformPoint(topWorld).y + _flagMargin;
+    }
+
+
+    // ---- 朝向 API ----
+    /// 底座與本體一起回到「前進方向」（由 Team + IsReversed 決定）
+    public void RefreshFacing(Team? teamOverride = null, float duration = 0f)
+    {
+        Team team = teamOverride ?? GetTeam();
+        float yaw = team == Team.White ? 0f : 180f;
+        if (IsReversed()) yaw = (yaw + 180f) % 360f;
+        _facing.SetAdvanceYaw(yaw, duration);
+    }
+
+    /// 只轉本體
+    public void FaceTowards(Vector3 worldPos) => _facing.FaceTowards(worldPos);
     #endregion
 
     #region 動畫邏輯
     private void UpdateWorldPosition(Vector3 worldPos)
     {
+        transform.DOKill();
+        ApplySize();
+
         // 更新位置
         transform.position = worldPos;
 
@@ -182,15 +240,44 @@ public class PieceView : MonoBehaviour
     // 一般移動
     public Tween DOMoveTo(Vector3 targetWorldPos, float duration)
     {
-        // 讓棋子面向目標並移動
-        transform.DOLookAt(targetWorldPos, 0.2f, AxisConstraint.Y);
+        _facing.DOFaceTowards(targetWorldPos, 0.2f);   // 只轉本體
         return transform.DOMove(targetWorldPos, duration).SetEase(Ease.InOutSine);
     }
 
-    // 戰鬥跳躍 (示範更豐富的 DOTween 應用)
+    // 動態拋物線移動（依地形高度、距離與著地力道演出）
+    public Tween DOMoveArcTo(
+        Vector3 targetWorldPos,
+        float apexY,
+        float duration,
+        float riseRatio = 0.65f)
+    {
+        transform.DOKill();
+        ApplySize();
+
+        _facing.DOFaceTowards(targetWorldPos, Mathf.Min(0.2f, duration * 0.35f));
+
+        float clampedRatio = Mathf.Clamp(riseRatio, 0.5f, 0.85f);
+        float riseDuration = duration * 0.45f;
+        float fallDuration = duration * 0.55f;
+
+        // 垂直拋物線：上升減速、下落快速加速砸地
+        Sequence ySeq = DOTween.Sequence();
+        ySeq.Append(transform.DOMoveY(apexY, riseDuration).SetEase(Ease.OutQuad));
+        ySeq.Append(transform.DOMoveY(targetWorldPos.y, fallDuration).SetEase(Ease.InCubic));
+
+        // 組合水平位移與垂直拋物線
+        Sequence moveSeq = DOTween.Sequence().SetLink(gameObject);
+        moveSeq.Join(transform.DOMoveX(targetWorldPos.x, duration).SetEase(Ease.InOutSine));
+        moveSeq.Join(transform.DOMoveZ(targetWorldPos.z, duration).SetEase(Ease.InOutSine));
+        moveSeq.Join(ySeq);
+
+        return moveSeq;
+    }
+
+    // 戰鬥跳躍
     public Tween DOJumpTo(Vector3 targetWorldPos, float jumpPower, int numJumps, float duration)
     {
-        transform.DOLookAt(targetWorldPos, 0.1f, AxisConstraint.Y);
+        _facing.DOFaceTowards(targetWorldPos, 0.1f);
         return transform.DOJump(targetWorldPos, jumpPower, numJumps, duration);
     }
 
@@ -216,6 +303,7 @@ public class PieceView : MonoBehaviour
     public PiecePosition GetPosition() => _model?.CurrentPosition;
     public bool IsCaptured() => _model?.IsCaptured ?? false;
     public bool HasMoved() => _model?.HasMoved ?? false;
+    public bool IsReversed() => _model?.IsReversed ?? false;
     #endregion
 
     public class Factory : PlaceholderFactory<ChessPieceType, ChessPiece, Vector3, PieceView> //Vector3  參數是「初始世界座標」

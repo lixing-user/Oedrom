@@ -28,31 +28,61 @@ public class BoardNView : MonoBehaviour, IBoardNView
     public event System.Action OnBackMainGameRequest;
     public event System.Action OnChaseBattleRequest;
     public event System.Action OnBackClicked;
+    public event System.Action OnCBSBackClicked;
 
     #region ªì©l¤Æ&¸j©w
     void Start()
     {
-        autoArrangeButton.OnClicked += () => OnArrangeRequest?.Invoke();
-        resetButton.OnClicked += () => OnResetRequest?.Invoke();
-        startGameButton.OnClicked += () => OnStartGameClicked?.Invoke();
-        backMGFButton.OnClicked += () => OnBackMainGameRequest?.Invoke();
-        engageCBButton.OnClicked += () => OnChaseBattleRequest?.Invoke();
+        autoArrangeButton.OnClicked += HandleAutoArrangeClick;
+        resetButton.OnClicked += HandleResetClick;
+        startGameButton.OnClicked += HandleStartGameClick;
+        backMGFButton.OnClicked += HandleBackMGFClick;
+        engageCBButton.OnClicked += HandleEngageCBClick;
 
-        MGFSceneTransitionPanel.OnBackRequested += () => OnBackClicked?.Invoke();
-        CBSSceneTransitionPanel.OnBackRequested += () => OnBackClicked?.Invoke();
+        MGFSceneTransitionPanel.OnBackRequested += HandleBackClicked;
+        CBSSceneTransitionPanel.OnBackRequested += HandleCBSBackClicked;
     }
 
     void OnDestroy()
     {
-        autoArrangeButton.OnClicked -= () => OnArrangeRequest?.Invoke();
-        resetButton.OnClicked -= () => OnResetRequest?.Invoke();
-        startGameButton.OnClicked -= () => OnStartGameClicked?.Invoke();
-        backMGFButton.OnClicked -= () => OnBackMainGameRequest?.Invoke();
-        engageCBButton.OnClicked -= () => OnChaseBattleRequest?.Invoke();
+        autoArrangeButton.OnClicked -= HandleAutoArrangeClick;
+        resetButton.OnClicked -= HandleResetClick;
+        startGameButton.OnClicked -= HandleStartGameClick;
+        backMGFButton.OnClicked -= HandleBackMGFClick;
+        engageCBButton.OnClicked -= HandleEngageCBClick;
 
 
-        MGFSceneTransitionPanel.OnBackRequested -= () => OnBackClicked?.Invoke();
-        CBSSceneTransitionPanel.OnBackRequested -= () => OnBackClicked?.Invoke();
+        MGFSceneTransitionPanel.OnBackRequested -= HandleBackClicked;
+        CBSSceneTransitionPanel.OnBackRequested -= HandleCBSBackClicked;
+    }
+
+    private void HandleAutoArrangeClick()
+    {
+        OnArrangeRequest?.Invoke();
+    }
+    private void HandleResetClick()
+    {
+        OnResetRequest?.Invoke();
+    }
+    private void HandleStartGameClick()
+    {
+        OnStartGameClicked?.Invoke();
+    }
+    private void HandleBackMGFClick()
+    {
+        OnBackMainGameRequest?.Invoke();
+    }
+    private void HandleEngageCBClick()
+    {
+        OnChaseBattleRequest?.Invoke();
+    }
+    private void HandleBackClicked()
+    {
+        OnBackClicked?.Invoke();
+    }
+    private void HandleCBSBackClicked()
+    {
+        OnCBSBackClicked?.Invoke();
     }
     #endregion
 
@@ -70,18 +100,19 @@ public class BoardNView : MonoBehaviour, IBoardNView
 
     public void ShowMGFScenePanel()
     {
-        HideAllPanels();
         MGFSceneTransitionPanel.Show();
+    }
+    public void HideMGFScenePanel()
+    {
+        MGFSceneTransitionPanel.Hide();
     }
 
     public void ShowCBSScenePanel()
     {
         CBSSceneTransitionPanel.Show();
     }
-
-    public void HideAllPanels()
+    public void HideCBSScenePanel()
     {
-        MGFSceneTransitionPanel.Hide();
         CBSSceneTransitionPanel.Hide();
     }
     #endregion
@@ -107,11 +138,13 @@ public interface IBoardNView
     public event System.Action OnBackMainGameRequest;
     public event System.Action OnChaseBattleRequest;
     public event System.Action OnBackClicked;
+    public event System.Action OnCBSBackClicked;
 
     void ShowSetupPanel();
     void HideSetupPanel();
     void ShowMGFScenePanel();
     void ShowCBSScenePanel();
-    void HideAllPanels();
+    void HideMGFScenePanel();
+    void HideCBSScenePanel();
     void UpdateDeploymentInfo(int currentCount, int maxCount);
 }

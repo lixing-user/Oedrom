@@ -2,13 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum AfterStoryAction
-{
-    ContinueToNextChapter, // 繼續下一章
-    SwitchToMainGame,      // 回到主地圖/新手教學
-    SwitchToBattle,        // 進入戰鬥
-    GoToEnding             // 進入結局
-}
 
 [CreateAssetMenu(fileName = "StoryChapterConfig", menuName = "Story/ChapterConfig")]
 public class StoryChapterConfig : ScriptableObject
@@ -26,6 +19,13 @@ public class StoryChapterConfig : ScriptableObject
     public List<BackgroundSprite> backgroundSprite;
     public List<CharacterProfileSO> characterProfiles;
     public List<CGSprite> cgSprites;
+
+
+    [Header("音訊資源")]
+    [Tooltip("章節開始時自動播放的 BGM（對應 bgmClips 的名稱）。留空 = 不改變目前的音樂。")]
+    public string initialBgm;
+    public List<AudioClipEntry> bgmClips;
+    public List<AudioClipEntry> sfxClips;
 
 
     [Header("章節流程")]

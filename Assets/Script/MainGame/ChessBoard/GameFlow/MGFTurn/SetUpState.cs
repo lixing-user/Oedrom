@@ -8,7 +8,8 @@ public class SetUpState : IGameFlowState
     private readonly DiContainer _container;
     private SignalBus _signalBus;
 
-    //private OnboardingFlowManager _onboardingManager;
+    private IFlowFacade _flowFacade;
+
     private IMoveModeService _moveModeService;
     private ICameraPresenter _cameraPresenter;
 
@@ -25,7 +26,7 @@ public class SetUpState : IGameFlowState
     {
         Debug.Log("[設置回合] 回合準備開始");
 
-        //_onboardingManager = _container.TryResolve<OnboardingFlowManager>();
+        _flowFacade = machine.GetFlowFacade();
         _moveModeService = _container.Resolve<IMoveModeService>();
         _cameraPresenter = _container.Resolve<ICameraPresenter>();
 
@@ -33,6 +34,7 @@ public class SetUpState : IGameFlowState
         _signalBus.Subscribe<CameraOpeningFinishedSignal>(OnCutsceneCompleted);
 
         // 2. 開始播放開場運鏡 (維持在 SetUpState)
+        _flowFacade.DisableAllInput();
         _cameraPresenter.PlayOpeningSequence();
     }
 
@@ -49,21 +51,15 @@ public class SetUpState : IGameFlowState
             Team.White,
             UnityEngine.SceneManagement.SceneManager.GetActiveScene().name
         ));
-        _signalBus.Fire(new ToggleHandDeckSignal());
+
 
         // 自動切換到玩家回合
         _flowMachine.ChangeState(GameFlow.PlayerTurn);
-
-        //bool isTutorialActive = _onboardingManager != null && _onboardingManager.IsFlowActive;
-        //if (isTutorialActive)
-        //{
-        //    Debug.Log("[Setup] 已進入 StandbyPhase，發送 StartTutorialSignal 觸發教學");
-        //    _signalBus.Fire<StartTutorialSignal>();
-        //}
+        _signalBus.Fire(new ToggleHandDeckSignal());
     }
 
     public void OnExit(GameFlowStateMachine machine)
     {
-
+        _flowFacade.EnableAllInput();
     }
 }

@@ -67,11 +67,12 @@ public class RandomEventManager : IInitializable, IRandomEventManager
     // Step 1: 抽籤並發送 UI 信號 (不執行實際數值變化)
     public RandomEventData DraftEvent(PieceID triggerPieceId)
     {
-        if (_overrideService != null && _overrideService.IsRandomEventSuppressed)
-            return null;
-
-        if (_overrideService != null && _overrideService.TryGetForcedEvent(out var forced))
-            return forced; // null = 本次不發生事件，這裡不發任何 signal
+        if(_overrideService == null)
+        {
+            Debug.LogWarning("[RandomEventManager] ITutorialOverrideService 未注入，無法進行事件覆寫檢查。");
+        }
+        if (_overrideService.IsRandomEventSuppressed) return null;
+        if (_overrideService.TryGetForcedEvent(out var forced)) return forced;
 
         if (_globalEvents.Count == 0) return null;
 

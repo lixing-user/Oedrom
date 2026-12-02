@@ -10,6 +10,10 @@ public class PreviewMoveCondition : MicroConditionSO
     [Header("預期移動的兵種 (防止移錯棋子)")]
     public ChessPieceType ExpectedPieceType;
 
+    [Header("棋子的來源位置 (可選，若不指定則只檢查目標位置)")]
+    public bool LockToSourcePiece;
+    public Vector2Int SourcePosition;
+
     // --- 內部狀態 (不序列化) ---
     [NonSerialized] private bool _isConditionMet;
     [NonSerialized] private bool _hasSubscribed;
@@ -26,6 +30,15 @@ public class PreviewMoveCondition : MicroConditionSO
         {
             context.SignalBus.Subscribe<PreviewMoveSignal>(OnPreviewMoveFired);
             _hasSubscribed = true;
+        }
+
+        var svc = context.Global.TutorialOverrideService;
+        svc.SetRestrictedMove(TargetPosition);
+
+        if (LockToSourcePiece)
+        {
+            var piece = context.BoardQuery?.GetPieceAt(SourcePosition);
+            if (piece != null) svc.SetAllowedPieceSelection(piece.Id);
         }
 
         context.Global.TutorialOverrideService.SetRestrictedMove(TargetPosition);

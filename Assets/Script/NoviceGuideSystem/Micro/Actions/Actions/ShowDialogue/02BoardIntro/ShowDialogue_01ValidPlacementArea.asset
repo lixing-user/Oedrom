@@ -15,11 +15,13 @@ MonoBehaviour:
   dialogueLines:
   - speaker: {fileID: 11400000, guid: cf8e851864496944e82b33749f2289d7, type: 2}
     emotion: 0
-    content: "\u6700\u5E95\u90E8\u90A3\u4E00\u6392\u4EAE\u8457\u5149\u7684\u5340\u57DF\uFF0C\u5C31\u662F\u6211\u5011\u7684\u5927\u672C\u71DF\u3002"
-    anchor: 3
+    content: "\u800C\u90A3\u4E00\u6392\u4EAE\u8457\u5149\u7684\u5340\u57DF\uFF0C\u5C31\u662F\u6211\u5011\u7684\u5927\u672C\u71DF\u3002"
+    anchor: 5
+    size: 1
     pauseAfterThisLine: 0
   - speaker: {fileID: 11400000, guid: cf8e851864496944e82b33749f2289d7, type: 2}
     emotion: 0
     content: "\u4E0D\u8AD6\u662F\u90E8\u7F72\u68CB\u5B50\u3001\u6216\u662F\u88DC\u7D66\u7DDA\u7684\u8A08\u7B97\uFF0C\u90FD\u662F\u4EE5\u4ED6\u70BA\u8D77\u9EDE\u3002"
-    anchor: 3
+    anchor: 5
+    size: 1
     pauseAfterThisLine: 0

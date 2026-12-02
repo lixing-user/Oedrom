@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using Zenject;
+
 
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class MarchingCubes : MonoBehaviour
@@ -19,10 +21,17 @@ public class MarchingCubes : MonoBehaviour
     private Vector3 gridCenter;
     private Vector3 gridBounds;
 
+    // 重複使用，避免每個方塊都 new 一次陣列
+    private readonly float[] _cubeCorners = new float[8];
+
     #region Properties
     [SerializeField] private MarchingCubeSetting _marchingCubeSetting;
     [SerializeField] private bool visualizeNoise;
-    
+
+    [Header("Mesh Detail（新增欄位，不影響任何既有參數）")]
+    [Tooltip("每個原始方塊在三個軸向各再切成 N 份。\n1 = 與原本完全相同\n2 = 階梯高度與水平步距都減半（三角形約 4 倍）\n3 = 約 9 倍")]
+    [SerializeField, Range(1, 4)] private int subdivision = 2;
+
     private int width;
     private int height;
     private float resolution;
@@ -55,7 +64,7 @@ public class MarchingCubes : MonoBehaviour
         gridCenter = _settings.BoardCenter;
         gridBounds = _dimensions.GridBounds;
 
-        SetHeights();
+        SetHeights();   // 未更動：粗網格 heights 仍照舊產生，其他系統讀它不受影響
         MarchCubes();
         SetMesh();
     }
@@ -66,6 +75,10 @@ public class MarchingCubes : MonoBehaviour
     {
         Mesh mesh = new Mesh();
         mesh.name = "MarchingCubes Generated Terrain";
+
+        // 預設 16 位元索引最多 65535 個頂點；細分後很容易超過，所以固定用 32 位元
+        mesh.indexFormat = IndexFormat.UInt32;
+
         mesh.vertices = vertices.ToArray();
         mesh.triangles = triangles.ToArray();
         mesh.RecalculateNormals();
@@ -112,22 +125,81 @@ public class MarchingCubes : MonoBehaviour
     {
         vertices.Clear();
         triangles.Clear();
-        for (int x = 0; x < width; x++)
+
+        int n = Mathf.Max(1, subdivision);
+        int fineWidth = width * n;
+        int fineHeight = height * n;
+        float step = resolution / n;    // 細分後每個小方塊的邊長（local 單位）
+
+        // n == 1 直接沿用 heights，輸出與原本逐頂點相同
+        float[,,] density = (n == 1) ? heights : BuildFineDensity(n);
+
+        for (int x = 0; x < fineWidth; x++)
         {
-            for (int y = 0; y < height; y++)
+            for (int y = 0; y < fineHeight; y++)
             {
-                for (int z = 0; z < width; z++)
+                for (int z = 0; z < fineWidth; z++)
                 {
-                    float[] cubeCorners = new float[8];
                     for (int i = 0; i < 8; i++)
                     {
-                        Vector3Int corner = new Vector3Int(x, y, z) + MarchingTable.Corners[i];
-                        cubeCorners[i] = heights[corner.x, corner.y, corner.z];
+                        Vector3Int c = MarchingTable.Corners[i];
+                        _cubeCorners[i] = density[x + c.x, y + c.y, z + c.z];
                     }
-                    MarchCube(new Vector3(x, y, z), cubeCorners);
+                    MarchCube(new Vector3(x, y, z), _cubeCorners, step);
                 }
             }
         }
+
+        Debug.Log($"[MarchingCubes] subdivision={n}, vertices={vertices.Count}, triangles={triangles.Count / 3}");
+    }
+
+    /// <summary>
+    /// 在 N 倍密度的格點上重新取樣同一個密度函數（公式與 SetHeights 相同，只是座標取到小數）。
+    /// 不寫入 heights，所以其他讀取 heights 的程式不受影響。
+    /// </summary>
+    private float[,,] BuildFineDensity(int n)
+    {
+        int fineWidth = width * n;
+        int fineHeight = height * n;
+        float inv = 1f / n;
+
+        var fine = new float[fineWidth + 1, fineHeight + 1, fineWidth + 1];
+
+        for (int x = 0; x <= fineWidth; x++)
+        {
+            float cx = x * inv;     // 換回原始格點座標
+            for (int z = 0; z <= fineWidth; z++)
+            {
+                float cz = z * inv;
+
+                // 2D 模式下，表面高度只跟 (x, z) 有關，每一欄只算一次
+                float surface = use3DNoise ? 0f : height * Mathf.PerlinNoise(cx * noiseScale, cz * noiseScale);
+
+                for (int y = 0; y <= fineHeight; y++)
+                {
+                    float cy = y * inv;
+
+                    if (use3DNoise)
+                    {
+                        fine[x, y, z] = PerlinNoise3D(cx / width * noiseScale, cy / height * noiseScale, cz / width * noiseScale);
+                    }
+                    else
+                    {
+                        float distToSurface;
+                        if (cy <= surface - 0.5f)
+                            distToSurface = 0f;
+                        else if (cy > surface + 0.5f)
+                            distToSurface = 1f;
+                        else if (cy > surface)
+                            distToSurface = cy - surface;
+                        else
+                            distToSurface = surface - cy;
+                        fine[x, y, z] = distToSurface;
+                    }
+                }
+            }
+        }
+        return fine;
     }
     #endregion
 
@@ -176,7 +248,9 @@ public class MarchingCubes : MonoBehaviour
     #endregion
 
 
-    private void MarchCube(Vector3 position, float[] cubeCorners)
+    // step = 小方塊邊長。n == 1 時 step == resolution，與原本相同。
+    // 頂點仍取邊的中點（不做線性內插），所以階梯風格保留。
+    private void MarchCube(Vector3 position, float[] cubeCorners, float step)
     {
         int configIndex = GetConfigIndex(cubeCorners);
         if (configIndex == 0 || configIndex == 255)
@@ -191,10 +265,10 @@ public class MarchingCubes : MonoBehaviour
                 if (triTableValue == -1)
                     return;
 
-                Vector3 edgeStart = position * resolution + MarchingTable.Edges[triTableValue, 0] * resolution;
-                Vector3 edgeEnd = position * resolution + MarchingTable.Edges[triTableValue, 1] * resolution;
+                Vector3 edgeStart = position * step + MarchingTable.Edges[triTableValue, 0] * step;
+                Vector3 edgeEnd = position * step + MarchingTable.Edges[triTableValue, 1] * step;
                 Vector3 vertex = (edgeStart + edgeEnd) / 2;
-                
+
                 vertex = vertex - gridBounds + gridCenter;
 
                 vertices.Add(vertex);
@@ -203,6 +277,4 @@ public class MarchingCubes : MonoBehaviour
             }
         }
     }
-
-   
 }

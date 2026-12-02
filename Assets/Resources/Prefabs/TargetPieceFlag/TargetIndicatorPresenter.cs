@@ -35,10 +35,10 @@ public class TargetIndicatorPresenter : IInitializable, IDisposable
     {
         var view = _viewRegistry.GetView(signal.TargetPieceId);
         if (view == null) return;
+        if (_activeFlags.ContainsKey(signal.TargetPieceId)) return; // 避免重複生成
 
-        // 從水池拿一個旗標出來，並設定父物件為該棋子
-        TargetFlagView flag = _flagPool.Spawn(view.transform);
-        _activeFlags[signal.TargetPieceId] = flag;
+        float height = view.GetFlagLocalHeight();
+        _activeFlags[signal.TargetPieceId] = _flagPool.Spawn(view.transform, height);
     }
 
     private void OnPieceRemoved(PieceRemovedSignal signal)

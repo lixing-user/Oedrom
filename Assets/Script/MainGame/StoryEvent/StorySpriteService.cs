@@ -3,15 +3,20 @@ using UnityEngine;
 
 public interface ISpriteService
 {
+    /// <summary>只想知道「有沒有立繪」時用（例如驗證）。</summary>
     Sprite GetCharacterSprite(string characterName);
+    /// <summary>立繪連同版面資料（眼睛位置、縮放校正）。找不到回傳 null。</summary>
+    StoryPortrait GetCharacterPortrait(string characterName);
+
     Sprite GetBackgroundSprite(string backgroundName);
     Sprite GetCGSprite(string cgName);
+
     void LoadFromConfig(StoryChapterConfig config);
 }
 
 public class StorySpriteService : ISpriteService
 {
-    private Dictionary<string, Sprite> _characters = new();
+    private Dictionary<string, StoryPortrait> _characters = new();
     private Dictionary<string, Sprite> _backgrounds = new();
     private Dictionary<string, Sprite> _cgs = new();
 
@@ -23,7 +28,7 @@ public class StorySpriteService : ISpriteService
 
         foreach (var profile in config.characterProfiles)
         {
-            Sprite portrait = profile.GetStorySprite();
+            StoryPortrait portrait = profile.GetStoryPortrait();
 
             // 1. 註冊主名稱
             _characters[profile.characterName] = portrait;
@@ -39,13 +44,14 @@ public class StorySpriteService : ISpriteService
                     }
                 }
             }
-            Debug.Log($"[SpriteService] 載入角色: '{profile.characterName}' → {portrait?.name ?? "NULL"}");
         }
         foreach (var b in config.backgroundSprite) _backgrounds[b.backgroundName] = b.sprite;
         foreach (var cg in config.cgSprites) _cgs[cg.cgName] = cg.sprite;
     }
 
-    public Sprite GetCharacterSprite(string name) => _characters.GetValueOrDefault(name);
+    public StoryPortrait GetCharacterPortrait(string name)
+    => string.IsNullOrEmpty(name) ? null : _characters.GetValueOrDefault(name);
+    public Sprite GetCharacterSprite(string name) => GetCharacterPortrait(name)?.sprite;
     public Sprite GetBackgroundSprite(string name) => _backgrounds.GetValueOrDefault(name);
     public Sprite GetCGSprite(string name) => _cgs.GetValueOrDefault(name);
 }

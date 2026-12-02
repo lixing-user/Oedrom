@@ -162,7 +162,8 @@ public class BoardVisualizer : IBoardVisualizer
     {
         if (_tileCache.TryGetValue(pos, out TileView tileObj))
         {
-            tileObj.gameObject.layer = LayerMask.NameToLayer(isHighlight ? "Highlight" : "Tiles");
+            //tileObj.gameObject.layer = LayerMask.NameToLayer(isHighlight ? "Highlight" : "Tiles");
+            tileObj.SetHighlight(isHighlight);
         }
     }
     #endregion

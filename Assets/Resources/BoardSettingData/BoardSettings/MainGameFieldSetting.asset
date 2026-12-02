@@ -17,8 +17,8 @@ MonoBehaviour:
     BoardSizeY: 8
     GridSpacing: 5
     BoardCenter: {x: 0, y: 0, z: 0}
-    PieceVisualSize: 1.25
-    TileVisualSize: 0.95
+    PieceVisualSize: 2
+    TileVisualSize: 3
     YOffset: 1.25
     DragOffset: 1.25
     TileMaterial: {fileID: 2100000, guid: 4562392ee283f45309d05bcc52adc74c, type: 2}
@@ -32,6 +32,21 @@ MonoBehaviour:
     - {fileID: 190264, guid: cd05c23b470229c44a8d53d6e86225f6, type: 3}
     - {fileID: 103078, guid: 6f38c700bedefe64f8364436528e5c3d, type: 3}
     - {fileID: 119820, guid: 9e4e635002b6a524ca896adb28e8e388, type: 3}
+    MoveAnim:
+      MinSpeed: 4
+      MaxSpeed: 12
+      MinDistance: 1
+      MaxDistance: 8
+      MinDuration: 0.25
+      MaxDuration: 0.9
+      EnemySpeedMultiplier: 0.8
+      BaseArcHeight: 0.35
+      HeightPerUnit: 0.2
+      MaxArcHeight: 2.5
+      TerrainSampleCount: 4
+      TerrainClearance: 0.2
+      MinRiseRatio: 0.58
+      MaxRiseRatio: 0.78
   TerrainSettings:
     TerrainMaterials:
     - {fileID: 2100000, guid: d594d7f011cdef3468947bb18ff6c0c9, type: 2}

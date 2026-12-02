@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: Step_D04
   m_EditorClassIdentifier: Assembly-CSharp::TutorialStep
   stepId: Step_D004Cmd
-  objective: "\u58EB\u5175\u79FB\u52D5\u6559\u5B7803\u2014\u2014\u5403\u5B50"
+  objective: "\u58EB\u5175\u79FB\u52D5\u4ECB\u7D39\u2014\u2014\u5403\u5B50"
   _actionsOnStart:
   - {fileID: 11400000, guid: 69067886884ef5747a1754eee95ca874, type: 2}
   - {fileID: 11400000, guid: b5c886793f1e76c45b86b6d01f5fbd60, type: 2}
   - {fileID: 11400000, guid: 62c590b8aff60d14787a8ec6d3fc8df0, type: 2}
+  - {fileID: 11400000, guid: 4d4b627c070f816409602ba5d4620753, type: 2}
   _completionConditions:
-  - {fileID: 11400000, guid: 953106c6e7a0d1f4fb0bb14e97c1cfe2, type: 2}
+  - {fileID: 11400000, guid: a9c2ae3057457d84f9a1e6bd73de7773, type: 2}
   _failureConditions: []
-  _actionsOnCompletion:
-  - {fileID: 11400000, guid: 34b272cf684f32842ab1067c5ed74925, type: 2}
+  _actionsOnCompletion: []
   _actionsOnFailure: []

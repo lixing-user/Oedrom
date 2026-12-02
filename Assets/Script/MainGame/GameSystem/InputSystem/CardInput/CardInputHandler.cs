@@ -17,8 +17,19 @@ public interface ICardInputManager
     void OnCardPointerUp(CardID cardId, PointerEventData eventData);
 }
 
-public class CardInputHandler : ICardInputManager
+public class CardInputHandler : ICardInputManager, ITickable
 {
+    #region Tutorial Override
+    [InjectOptional] private ITutorialOverrideService _tutorialOverride;
+    private bool _flowEnabled = true;          // 只給 facade 寫
+    private bool _tutorialLockApplied;
+
+    private bool IsTutorialLocked =>
+        _tutorialOverride != null && _tutorialOverride.IsFeatureLocked("CardInput");
+
+    public bool IsCardInputEnabled => _flowEnabled && !IsTutorialLocked;
+    #endregion
+
     [Inject] private ICardInputService _inputService;
     [Inject] private ICoordinateConverter _converter;
     private Camera _mainCamera;
@@ -31,7 +42,6 @@ public class CardInputHandler : ICardInputManager
     private readonly LayerMask _boardLayerMask;
     private readonly float _defaultYHeight = 0.25f;
 
-    public bool IsCardInputEnabled { get; private set; } = true;
 
     public CardInputHandler()
     {
@@ -40,12 +50,18 @@ public class CardInputHandler : ICardInputManager
         // 用於卡牌放置時檢測棋盤位置（排除預覽物件）
         _boardLayerMask = LayerMask.GetMask("Tiles", "Terrain", "Board");
     }
-
+    public void Tick()
+    {
+        bool locked = IsTutorialLocked;
+        if (locked == _tutorialLockApplied) return;
+        _tutorialLockApplied = locked;
+        if (locked) ForceReset();              // 只在教學鎖上鎖的瞬間清掉進行中的拖曳
+    }
 
     #region 監測輸入事件
     public void SetCardInputEnabled(bool enabled)
     {
-        IsCardInputEnabled = enabled;
+        _flowEnabled = enabled;
         Debug.Log($"[CardInputManager] 卡牌輸入: {(enabled ? "開啟" : "關閉")}");
     }
 

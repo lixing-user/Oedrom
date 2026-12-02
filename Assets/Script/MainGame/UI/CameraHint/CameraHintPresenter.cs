@@ -1,65 +1,60 @@
+using GLTFast.Schema;
 using UnityEngine;
 using Zenject;
 
 public class CameraHintPresenter : MonoBehaviour
 {
-    [Inject] protected readonly SignalBus _signalBus;
-    protected ICameraHintView _view;
-    protected CameraMode _currentCameraMode = CameraMode.Default;
+    [Inject] private readonly SignalBus _signalBus;
+    [Inject] private readonly ICameraPresenter _camera;
+    [Inject] private readonly CameraHintLocalization _text;
+
+    [Tooltip("此場景支援顯示提示的視角（不含的視角不會顯示提示）")]
+    [SerializeField]
+    private CameraMode[] _enabledModes =
+   {
+        CameraMode.Default, CameraMode.TopView, CameraMode.Freelook,
+        CameraMode.Focus, CameraMode.FocusEnemy
+    };
+
+    private ICameraHintView _view;
+    private bool Has(CameraMode m) => System.Array.IndexOf(_enabledModes, m) >= 0;
 
 
     #region Lifecycle
-    protected virtual void Awake()
+    private void Awake()
     {
         _view = GetComponent<ICameraHintView>();
         _signalBus.Subscribe<CameraModeChangedSignal>(OnCameraModeChanged);
     }
 
-    protected virtual void OnDestroy()
+    private void OnDestroy()
     {
         _signalBus.Unsubscribe<CameraModeChangedSignal>(OnCameraModeChanged);
     }
+
+    private void Start() => _view.ShowCameraHint(GetHintText(_camera.CurrentMode));
     #endregion
 
     private void OnCameraModeChanged(CameraModeChangedSignal signal)
     {
-        _currentCameraMode = signal.NewMode;
-        UpdateCameraHint(_currentCameraMode);
+        _view.ShowCameraHint(GetHintText(signal.NewMode));
     }
 
-    protected virtual void UpdateCameraHint(CameraMode mode)
+    private string GetHintText(CameraMode mode)
     {
-        string hintText = "";
+        if (!Has(mode)) return string.Empty;
 
-        switch (mode)
+        return mode switch
         {
-            case CameraMode.Default:
-                hintText = "[預設視角]\nSpace/WASD: 自由 | T: 俯視 | 右鍵/F: 聚焦";
-                break;
-
-            case CameraMode.TopView:
-                hintText = "[俯視角]\nEsc 或 T: 返回預設視角";
-                break;
-
-            case CameraMode.Freelook:
-                hintText = "[自由視角]\nEsc: 返回預設視角 | Q/E: 旋轉 | 滾輪: 縮放";
-                break;
-
-            case CameraMode.Focus:
-                hintText = "[聚焦視角]\nEsc: 返回預設視角";
-                break;
-
-            case CameraMode.FocusEnemy:
-                hintText = "[聚焦敵人視角]\nEsc: 返回預設視角";
-                break;
-
-            case CameraMode.Opening:
-            case CameraMode.Uninitialized:
-            default:
-                hintText = ""; // 開場運鏡或未初始化時不顯示提示
-                break;
-        }
-
-        _view.ShowCameraHint(hintText);
+            CameraMode.Default => _text.BuildHint("mode_default",
+                "act_free",
+                Has(CameraMode.TopView) ? "act_topview" : null,
+                "act_focus"),
+            CameraMode.TopView => _text.BuildHint("mode_topview", "act_back_or_t"),
+            CameraMode.Freelook => _text.BuildHint("mode_freelook", "act_back", "act_rotate", "act_zoom"),
+            CameraMode.Focus => _text.BuildHint("mode_focus", "act_back"),
+            CameraMode.FocusEnemy => _text.BuildHint("mode_focus_enemy", "act_back"),
+            _ => string.Empty   // Opening / Uninitialized
+        };
     }
 }

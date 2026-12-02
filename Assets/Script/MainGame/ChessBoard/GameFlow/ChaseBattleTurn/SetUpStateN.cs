@@ -32,7 +32,6 @@ public class SetUpStateN : IGameFlowState
         _moveModeService = _container.Resolve<IMoveModeService>();
         _gameBoard = _container.Resolve<IGameBoard>();
         _moveCounter = _container.Resolve<IMoveCounterService>();
-       // _stateRestorer = _container.Resolve<IBattleStateRestorer>();
         _battleContext = _container.Resolve<BattleContextHolder>();
 
         _flowFacade = machine.GetFlowFacade();
@@ -40,13 +39,23 @@ public class SetUpStateN : IGameFlowState
 
         Debug.Log("[Setup] 進入佈陣階段");
 
-       // _stateRestorer.CaptureInitialStateIfNeeded();
+        _signalBus.Subscribe<DeploymentConfirmedSignal>(OnDeploymentConfirmed);
 
         _moveModeService.SetMode(MoveExecutionMode.Direct);
         _flowFacade.DisableAllInput();
 
         int levelMaxMoves = 4;
         _moveCounter.ResetCounter(levelMaxMoves);
+    }
+
+    private void OnDeploymentConfirmed()
+    {
+        Debug.Log("[Setup] 玩家確認佈陣");
+
+        _signalBus.Fire(new GameStartedSignal(
+                Team.White,
+                UnityEngine.SceneManagement.SceneManager.GetActiveScene().name
+            ));
 
         _flowMachine.ChangeState(GameFlow.PlayerTurn);
     }
@@ -54,5 +63,6 @@ public class SetUpStateN : IGameFlowState
     public void OnExit(GameFlowStateMachine machine)
     {
         Debug.Log("[SetUpState] 離開佈陣階段");
+        _signalBus.TryUnsubscribe<DeploymentConfirmedSignal>(OnDeploymentConfirmed);
     }
 }

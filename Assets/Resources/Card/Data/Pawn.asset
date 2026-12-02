@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Pawn
   m_EditorClassIdentifier: 
   type: 1
-  defaultIcon: {fileID: -666858493, guid: 23d19714080fc1f439e52efdcc505568, type: 3}
+  defaultIcon: {fileID: 21300000, guid: 23d19714080fc1f439e52efdcc505568, type: 3}
   baseCost: 100
   prefab3D: {fileID: 2942877940916266640, guid: f8d1e6fa15d474b4f8dcb19587e1e4e6, type: 3}
   prefab2D: {fileID: 4505654354677610383, guid: a0a09f15b4704f44ab06c1edde4a25ac, type: 3}

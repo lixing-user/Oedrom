@@ -70,6 +70,14 @@ public class ChessPiece
         HasMoved = true;
     }
 
+    // 業務邏輯：放置
+    public void PlaceAt(PiecePosition position)
+    {
+        if (IsCaptured)
+            throw new InvalidOperationException("已被吃掉的棋子無法放置");
+        CurrentPosition = position;
+    }
+
     // 業務邏輯：被吃
     public void Capture()
     {

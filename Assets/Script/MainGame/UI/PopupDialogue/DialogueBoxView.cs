@@ -20,6 +20,12 @@ public class DialogueBoxView : MonoBehaviour
     [SerializeField] private Vector2 _upperLeft = new Vector2(0, 100);
     [SerializeField] private Vector2 _buttomRight = new Vector2(0, 100);
     [SerializeField] private Vector2 _buttomLeft = new Vector2(0, 100);
+    [SerializeField] private Vector2 _upperCenter = new Vector2(0, 100);
+    [SerializeField] private Vector2 _buttomCenter = new Vector2(0, 100);
+
+    [Header("DialogueBoxSize")]
+    [SerializeField] private float _normalScale = 1f;
+    [SerializeField] private float _largeScale = 2f;
 
     [Header("Animation")]
     [SerializeField] private float typingSpeed = 0.05f;
@@ -40,12 +46,18 @@ public class DialogueBoxView : MonoBehaviour
             OnConfirmRequested?.Invoke();
     }
 
-    public void Show(Sprite avatar, string charName, string content, DialogueBoxAnchor anchor)
+    public void Show(
+        Sprite avatar,
+        string charName,
+        string content,
+        DialogueBoxAnchor anchor,
+        DialogueBoxSize size)
     {
         avatarImage.sprite = avatar;
         nameText.text = charName;
         contentText.text = content;
         SetAnchorPosition(anchor);
+        SetDialogueBoxSize(size);
         dialogueContainer.SetActive(true);
 
         canvasGroup.alpha = 1;
@@ -68,8 +80,10 @@ public class DialogueBoxView : MonoBehaviour
         {
             DialogueBoxAnchor.BottomLeft => new Vector2(0, 0),
             DialogueBoxAnchor.BottomRight => new Vector2(1, 0),
+            DialogueBoxAnchor.BottomCenter => new Vector2(0.5f, 0),
             DialogueBoxAnchor.TopLeft => new Vector2(0, 1),
             DialogueBoxAnchor.TopRight => new Vector2(1, 1),
+            DialogueBoxAnchor.TopCenter => new Vector2(0.5f, 1),
             _ => new Vector2(0.5f, 0.5f) // ¹w³]©~¤¤
         };
 
@@ -81,10 +95,18 @@ public class DialogueBoxView : MonoBehaviour
         {
             DialogueBoxAnchor.BottomLeft => _buttomLeft,
             DialogueBoxAnchor.BottomRight => _buttomRight,
+            DialogueBoxAnchor.BottomCenter => _buttomCenter,
             DialogueBoxAnchor.TopLeft => _upperLeft,
             DialogueBoxAnchor.TopRight => _upperRight,
+            DialogueBoxAnchor.TopCenter => _upperCenter,
             _ => Vector2.zero
         };
+    }
+
+    private void SetDialogueBoxSize(DialogueBoxSize size)
+    {
+        float scale = size == DialogueBoxSize.Large ? _largeScale : _normalScale;
+        dialogueBoxRect.localScale = Vector3.one * scale;
     }
     #endregion
 }

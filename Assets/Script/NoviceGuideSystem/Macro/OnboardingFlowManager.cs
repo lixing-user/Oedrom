@@ -19,7 +19,7 @@ public class QuestManager : IInitializable, IDisposable
     public IReadOnlyList<QuestSO> ActiveQuests => _activeQuests;    // 將唯讀清單公開
 
     // 任務系統是否被禁用
-    private bool _isQuestSystemDisabled = false;
+    private bool _isQuestSystemDisabled = true;
 
 
     public void Initialize()
@@ -69,6 +69,7 @@ public class QuestManager : IInitializable, IDisposable
         if (signal.Mode == GameStartMode.NewGame)
         {
             Debug.Log("[QuestManager] 偵測到新遊戲，清空所有任務暫存狀態");
+            _actionContext.TutorialProgressService?.ResetProgress();
             _isQuestSystemDisabled = false;
             _completedQuestIds.Clear();
             _activeQuests.Clear();

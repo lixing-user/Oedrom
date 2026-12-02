@@ -22,11 +22,6 @@ public class DialogueBoxHandler : IDialogueBoxManager
         OnLineChanged?.Invoke(_currentLineIndex); // 通知 Presenter，我不直接改 View
     }
 
-    //public void HideDialogue()
-    //{
-    //    _state = DialogueBoxState.WaitingForAction;
-
-    //}
 
     public void Advance()
     {
@@ -78,7 +73,8 @@ public class DialogueBoxHandler : IDialogueBoxManager
             finalAvatar,
             finalName,
             currentData.content,
-            currentData.anchor
+            currentData.anchor,
+            currentData.size
         );
     }
 

@@ -33,7 +33,7 @@ public class BoardGPresenter : MonoBehaviour
     {
         _view.OnCloseResultConfirmed -= OnCloseResultButtonClicked;
 
-        _view.OnBackClicked += OnBackClicked;
+        _view.OnBackClicked -= OnBackClicked;
     }
     #endregion
 

@@ -10,6 +10,7 @@ public struct ShopItemDisplayData
     public ChessPieceType? PieceType;
     public string DisplayName;
     public int Cost;
+    public Sprite Icon;
 }
 
 public class ShopScenePresenter : MonoBehaviour
@@ -17,15 +18,20 @@ public class ShopScenePresenter : MonoBehaviour
     [Inject] private SignalBus _signalBus;
     [Inject] private IShopService _shopService;
     [Inject] private IHandUIStateManager _handUIManager;
+    [Inject] private IPieceIconResolver _iconResolver;
 
     private ShopUIView _view;
     private Shop3DView _view3D;
     private ShopCameraControler _cameraView; 
     private int _currentSectionIndex = 0;
+    private bool _isBound;
 
     private CardID _pendingLootCardId = CardID.Empty;
     private string _selectedItemId;
 
+    private readonly Dictionary<string, ShopItemDisplayData> _displayCache = new();
+
+    private readonly List<Sprite> _pendingSellIcons = new();
     private List<CardID> _pendingSellCardIds = new List<CardID>();
     private int _accumulatedSellValue = 0;
 
@@ -54,6 +60,7 @@ public class ShopScenePresenter : MonoBehaviour
         _view.HideSellRequestButton();  
         _view.HideRepairRequestButton();
         HandleCloseAllPanel(); // 確保一開始所有面板都是關閉的
+        _view.SetCurrentSection(GetSectionTitle((ShopSection)_currentSectionIndex));
     }
     void OnDestroy()
     {
@@ -62,6 +69,9 @@ public class ShopScenePresenter : MonoBehaviour
 
     private void BindViewEvents()
     {
+        if (_isBound) return;      // 重複初始化不會重複訂閱
+        _isBound = true;
+
         _view.OnSectionChangeLeftRequested += HandleSectionChangeLeft;
         _view.OnSectionChangeRightRequested += HandleSectionChangeRight;
         _view.OnConfirmBuyClicked += HandleBuyItemConfirmed;
@@ -72,6 +82,7 @@ public class ShopScenePresenter : MonoBehaviour
         _view.OnLootConfirmed += HandleLootConfirmed;
         _view.OnBackClicked += HandleCloseAllPanel;
         _view.OnExitShopConfirmed += HandleShopExit;
+        _cameraView.OnSectionArrived += HandleSectionArrived;
 
         _signalBus.Subscribe<ShopItemClickedSignal>(OnShopItemClicked);
         _signalBus.Subscribe<RequestSectionChangeSignal>(OnSectionChangeRequested);
@@ -81,6 +92,9 @@ public class ShopScenePresenter : MonoBehaviour
     }
     private void UnbindViewEvent()
     {
+        if (!_isBound) return;     // 沒初始化過就不解除
+        _isBound = false;
+
         _view.OnSectionChangeLeftRequested -= HandleSectionChangeLeft;
         _view.OnSectionChangeRightRequested -= HandleSectionChangeRight;
         _view.OnConfirmBuyClicked -= HandleBuyItemConfirmed;
@@ -91,6 +105,7 @@ public class ShopScenePresenter : MonoBehaviour
         _view.OnLootConfirmed -= HandleLootConfirmed;
         _view.OnBackClicked -= HandleCloseAllPanel;
         _view.OnExitShopConfirmed -= HandleShopExit;
+        _cameraView.OnSectionArrived -= HandleSectionArrived;
 
         _signalBus.TryUnsubscribe<ShopItemClickedSignal>(OnShopItemClicked);
         _signalBus.TryUnsubscribe<RequestSectionChangeSignal>(OnSectionChangeRequested);
@@ -102,21 +117,21 @@ public class ShopScenePresenter : MonoBehaviour
 
     private void InitializeShopItems()
     {
-        var availableItems = _shopService.GetAvailableShopItems();
-
         var displayDataList = new List<ShopItemDisplayData>();
 
-        foreach (var item in availableItems)
+        foreach (var item in _shopService.GetAvailableShopItems())
         {
-            // 3. 打包成 View Model
-            displayDataList.Add(new ShopItemDisplayData
+            var d = new ShopItemDisplayData
             {
                 ItemId = item.Id,
                 ItemType = item.ItemType,
                 PieceType = item.PieceType,
-                DisplayName = item.PieceType.ToString(), 
-                Cost = item.Cost
-            });
+                DisplayName = item.PieceType.ToString(),
+                Cost = item.Cost,
+                Icon = item.PieceType.HasValue ? _iconResolver.GetIcon(item.PieceType.Value) : null
+            };
+            displayDataList.Add(d);
+            _displayCache[d.ItemId] = d;
         }
         // 4. 把組裝好的資料丟給 View 顯示
         _view3D.Spawn3DItems(displayDataList);
@@ -126,14 +141,22 @@ public class ShopScenePresenter : MonoBehaviour
     {
         Debug.Log("[ShopPresenter] 這間店已經被搶過了！");
     }
+
+    private static string GetSectionTitle(ShopSection section) => section switch
+    {
+        ShopSection.Buy => "買入",
+        ShopSection.Sell => "賣出",
+        ShopSection.Repair => "修復",
+        _ => section.ToString()
+    };
     #endregion
 
     #region 購買邏輯
     private void OnShopItemClicked(ShopItemClickedSignal signal)
     {
+        if (!_displayCache.TryGetValue(signal.ItemId, out var data)) return;
         _selectedItemId = signal.ItemId;
-        // 在這裡可以進一步從 Domain 抓取詳細資料丟給 View 顯示名稱與價格
-        _view.ShowItemInfoPanel();
+        _view.ShowItemInfoPanel(data);
         Debug.Log($"點擊了商品: {signal.ItemId}");
     }
 
@@ -147,6 +170,7 @@ public class ShopScenePresenter : MonoBehaviour
         {
             Debug.Log($"購買成功: {_selectedItemId}");
             _view.HideItemInfoPanel();
+            _displayCache.Remove(_selectedItemId);
             _view3D.Remove3DItem(_selectedItemId);
             _selectedItemId = null; // 清除選取狀態
         }
@@ -166,6 +190,7 @@ public class ShopScenePresenter : MonoBehaviour
 
         // 1. 記錄狀態
         _pendingSellCardIds.Add(signal.CardId);
+        _pendingSellIcons.Add(_iconResolver.GetIcon(signal.PieceType));
 
         // 2. 計算並累加金額
         int value = _shopService.GetCardSellValue(signal.CardId);
@@ -177,6 +202,7 @@ public class ShopScenePresenter : MonoBehaviour
         // 4. 更新 UI 畫面
         _view.UpdateSellValueText(_accumulatedSellValue);
         _view.ShowSellRequestButton();
+        _view.SetSellIcons(_pendingSellIcons);
 
         Debug.Log($"[ShopPresenter] 準備賣出 {signal.CardId}, 目前累積金額: {_accumulatedSellValue}");
     }
@@ -210,6 +236,8 @@ public class ShopScenePresenter : MonoBehaviour
         _pendingSellCardIds.Clear();
         _accumulatedSellValue = 0;
         _view3D.ClearPendingSellItems();
+        _pendingSellIcons.Clear();                                        
+        _view.SetSellIcons(_pendingSellIcons);
         _view.HideSellConfirmPanel();
     }
 
@@ -271,6 +299,12 @@ public class ShopScenePresenter : MonoBehaviour
     #endregion
 
     #region 切換區域
+    private void HandleSectionArrived(ShopSection section)
+    {
+        RestoreSectionUI(section);
+        _signalBus.Fire(new ShopSectionChangedSignal { CurrentSection = section });
+    }
+
     private void OnSectionChangeRequested(RequestSectionChangeSignal signal)
     {
         ChangeSection(signal.Direction);
@@ -281,6 +315,8 @@ public class ShopScenePresenter : MonoBehaviour
         _currentSectionIndex = (_currentSectionIndex + direction + 3) % 3;
         ShopSection targetSection = (ShopSection)_currentSectionIndex;
 
+        SuspendSectionUI();
+        _view.SetCurrentSection(GetSectionTitle(targetSection));
         _cameraView.MoveToSection(targetSection);
 
         Debug.Log($"目前商店區域：{targetSection}");
@@ -294,6 +330,27 @@ public class ShopScenePresenter : MonoBehaviour
     private void HandleSectionChangeRight()
     {
         ChangeSection(1);
+    }
+
+    private void SuspendSectionUI()
+    {
+        HandleCloseAllPanel();              // ItemInfo / Loot / Confirm 面板，順便清 _selectedItemId
+        _view.HideSellRequestButton();
+        _view.HideRepairRequestButton();
+    }
+
+    private void RestoreSectionUI(ShopSection section)
+    {
+        if (section == ShopSection.Sell && _pendingSellCardIds.Count > 0)
+        {
+            _view.UpdateSellValueText(_accumulatedSellValue);
+            _view.ShowSellRequestButton();      // 只恢復請求按鈕，不自動彈出確認面板
+        }
+        else if (section == ShopSection.Repair && _pendingRepairCardIds.Count > 0)
+        {
+            _view.UpdateRepairValueText(_accumulatedRepairValue);
+            _view.ShowRepairRequestButton();
+        }
     }
     #endregion
 
@@ -350,6 +407,7 @@ public class ShopScenePresenter : MonoBehaviour
         _view.HideLootPanel();
         _view.HideSellConfirmPanel();
         _view.HideItemInfoPanel();
+        _view.HideRepairConfirmPanel();
     }
 }
 

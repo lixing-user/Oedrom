@@ -8,7 +8,10 @@ public class QuestSO : ScriptableObject
 {
     public string questId;
     public QuestType questType;
-    //public bool isMainQuest; // 判斷是否為影響全局流程的主線
+
+    [Header("UI 顯示")]
+    public string displayTitle;                         // 例如「尋找失蹤的棋手」
+    [TextArea(1, 2)] public string trackerObjective;    // 追蹤面板用短句（建議 20 字內）
 
     [Header("解鎖與觸發條件")]
     public MacroConditionSO[] unlockConditions;
