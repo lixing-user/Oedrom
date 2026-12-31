@@ -70,31 +70,28 @@ public class BattleResetCoordinator : IInitializable, IDisposable
 
     private IEnumerator ResetSequence(string reason)
     {
-        Debug.Log($"[BattleReset] 觸發重置機制，原因：{reason}");
-        _flowMachine.GetFlowFacade().DisableAllInput();
+        try
+        {
+            _flowMachine.GetFlowFacade().DisableAllInput();
 
-        // 1. 視覺層：蓋幕 (Coordinator 掌控等待時間)
-        yield return _visualPresenter.PlayCoverIn();
+            yield return _visualPresenter.PlayCoverIn();
 
-        // 2. 邏輯層：趁黑幕清理 Domain 與 View
-        _pieceSpawner.RemoveAllPieces();
-        _gameBoard.ClearBoard();
-        _battleContext.ResetBattleResult();
+            _pieceSpawner.RemoveAllPieces();
+            _gameBoard.ClearBoard();
+            _battleContext.ResetBattleResult();
 
-        _isRestoreCompleted = false;
-        yield return _battleRestorer.RestoreToInitialState();
-        _flowMachine.ChangeState(GameFlow.Setup);
+            yield return _battleRestorer.RestoreToInitialState();
+            _flowMachine.ChangeState(GameFlow.Setup);
 
-        // 3. 邏輯層：呼叫還原並等待完成
-        yield return new WaitUntil(() => _isRestoreCompleted);
+            yield return _visualPresenter.PlayCoverOut();
+        }
+        finally
+        {
+            _isResetting = false;
+        }
 
-        // 4. 視覺層：撤幕
-        yield return _visualPresenter.PlayCoverOut();
-
-        // 5. 通知系統重置徹底結束 (可供 TutorialStepRunner 重新啟動)
+        // 旗標釋放後才發信號
         _signalBus.Fire<RewindSequenceFinishedSignal>();
-
-        _isResetting = false;
     }
 }
 

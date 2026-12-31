@@ -1,5 +1,5 @@
+嚜簑sing System;
 using ChessPieceCardProduction;
-using DG.Tweening;
 using UnityEngine;
 using Zenject;
 
@@ -7,13 +7,17 @@ public interface IPiecePreviewVisualizerService
 {
     void ShowFreeDragPreview(PieceID pieceId, Vector3 mouseWorldPos);
     void ShowSnappedPreview(PieceID pieceId, PiecePosition from, PiecePosition to);
+    void ShowMovePath(PiecePosition from, PiecePosition to);
+    void ClearMovePath();
+    void SetDangerWarning(bool isDangerous);
     void ClearDraggingPreview();
     void ClearSnappedPreview();
     void ClearAllPreviews();
 }
 
-public class PiecePreviewVisualizerService : MonoBehaviour, IPiecePreviewVisualizerService
+public class PiecePreviewVisualizerService : IPiecePreviewVisualizerService, IInitializable, IDisposable
 {
+    [Inject] private readonly IPiecePreviewView _view;
     [Inject] private readonly SignalBus _signalBus;
     [Inject] private readonly IBoardQueryService _board;
     [Inject] private readonly ICardConfigProvider _cardConfigProvider;
@@ -22,188 +26,152 @@ public class PiecePreviewVisualizerService : MonoBehaviour, IPiecePreviewVisuali
     [Inject] private readonly BoardSettings _settings;
     [InjectOptional] private readonly IStandbyZone _standbyZone;
 
-    [Header("視覺設定")]
-    [SerializeField] private float _smoothSpeed = 20f;
-    [SerializeField] private float _previewScale = 1.0f;
-    [SerializeField] private float _previewAlpha = 0.6f;
+    private PiecePosition _lastPathFrom;
+    private PiecePosition _lastPathTo;
+    private bool _isPathVisible;
+    private Vector3[] _pathBuffer;
 
-    private GameObject _freeDragInstance;
-    private GameObject _snappedInstance;
-    private Vector3 _targetDragPosition;
-    private bool _isFreeDragging;
 
-    #region Unity Lifecycle
-    private void Start()
+    #region Lifecycle
+    public void Initialize()
     {
         _signalBus.Subscribe<PhaseEndRequestedSignal>(OnPhaseEnd);
     }
 
-    private void OnDestroy()
+    public void Dispose()
     {
-        _signalBus.Unsubscribe<PhaseEndRequestedSignal>(OnPhaseEnd);
+        _signalBus?.TryUnsubscribe<PhaseEndRequestedSignal>(OnPhaseEnd);
+        ClearAllPreviews();
     }
 
-    private void Update()
+    private void OnPhaseEnd(PhaseEndRequestedSignal _)
     {
-        // 參考 CardMoveVisualizer：使用 Update 進行平滑跟隨 (Lerp)，避免滑鼠移動時殘影抖動
-        if (_isFreeDragging && _freeDragInstance != null)
-        {
-            _freeDragInstance.transform.position = Vector3.Lerp(
-                _freeDragInstance.transform.position,
-                _targetDragPosition,
-                Time.deltaTime * _smoothSpeed
-            );
-        }
+        ClearAllPreviews();
     }
     #endregion
 
-    #region Core Methods
+    #region IPiecePreviewVisualizerService
     public void ShowFreeDragPreview(PieceID pieceId, Vector3 mouseWorldPos)
     {
-        DestroyInstance(ref _snappedInstance);
+        if (!TryResolveVisualAssets(pieceId, out GameObject prefab, out Material teamMaterial))
+            return;
 
-        if (_freeDragInstance == null)
-        {
-            _freeDragInstance = CreatePreviewInstance(pieceId);
-        }
+        float terrainY = _heightSampler.GetTerrainHeightAt(mouseWorldPos);
+        float dragOffset = _settings != null ? _settings.DragOffset : 0f;
+        Vector3 targetPos = new Vector3(mouseWorldPos.x, terrainY + dragOffset, mouseWorldPos.z);
 
-        if (_freeDragInstance != null)
-        {
-            _isFreeDragging = true;
-            float terrainY = _heightSampler.GetTerrainHeightAt(mouseWorldPos);
-            _targetDragPosition = new Vector3(mouseWorldPos.x, terrainY + _settings.DragOffset, mouseWorldPos.z);
-        }
+        _view.ShowFreeDrag(prefab, teamMaterial, targetPos);
     }
-
 
     public void ShowSnappedPreview(PieceID pieceId, PiecePosition from, PiecePosition to)
     {
-        _isFreeDragging = false;
-        DestroyInstance(ref _freeDragInstance);
+        if (to == null) return;
+        if (!TryResolveVisualAssets(pieceId, out GameObject prefab, out Material teamMaterial))
+            return;
 
-        if (_snappedInstance == null)
-        {
-            _snappedInstance = CreatePreviewInstance(pieceId);
-        }
+        Vector3 targetWorldPos = _coordinateConverter.PieceToWorldPosition(to);
+        float terrainY = _heightSampler.GetTerrainHeightAt(to.X, to.Y);
+        Vector3 snappedPos = new Vector3(targetWorldPos.x, terrainY, targetWorldPos.z);
 
-        if (_snappedInstance != null)
-        {
-            Vector3 targetWorldPos = _coordinateConverter.PieceToWorldPosition(to);
-            float terrainY = _heightSampler.GetTerrainHeightAt(to.X, to.Y);
-
-            // 吸附狀態不懸浮，直接貼地
-            _snappedInstance.transform.position = new Vector3(targetWorldPos.x, terrainY, targetWorldPos.z);
-        }
+        _view.ShowSnapped(prefab, teamMaterial, snappedPos);
     }
 
+    public void ShowMovePath(PiecePosition from, PiecePosition to)
+    {
+        if (from == null || to == null || from.Equals(to))
+        {
+            ClearMovePath();
+            return;
+        }
+
+        if (_isPathVisible && from.Equals(_lastPathFrom) && to.Equals(_lastPathTo))
+            return;
+
+        _lastPathFrom = from;
+        _lastPathTo = to;
+        _isPathVisible = true;
+
+        int count = _view.PathSampleCount;
+        if (_pathBuffer == null || _pathBuffer.Length < count)
+            _pathBuffer = new Vector3[count];
+
+        Vector3 start = _coordinateConverter.PieceToWorldPosition(from);
+        Vector3 end = _coordinateConverter.PieceToWorldPosition(to);
+        float heightOffset = _view.PathHeightOffset;
+
+        for (int i = 0; i < count; i++)
+        {
+            float t = (float)i / (count - 1);
+            Vector3 point = Vector3.Lerp(start, end, t);
+            point.y = _heightSampler.GetTerrainHeightAt(point) + heightOffset;
+            _pathBuffer[i] = point;
+        }
+
+        _view.ShowMovePath(_pathBuffer, count);
+    }
+
+    public void ClearMovePath()
+    {
+        _lastPathFrom = null;
+        _lastPathTo = null;
+        _isPathVisible = false;
+        _view.ClearMovePath();
+    }
+
+    public void SetDangerWarning(bool isDangerous)
+    {
+        _view.SetDangerWarning(isDangerous);
+    }
 
     public void ClearDraggingPreview()
     {
-        _isFreeDragging = false;
-        DestroyInstance(ref _freeDragInstance);
+        _view.ClearDragging();
     }
+
     public void ClearSnappedPreview()
     {
-        DestroyInstance(ref _snappedInstance);
+        _view.ClearSnapped();
     }
+
     public void ClearAllPreviews()
     {
-        _isFreeDragging = false;
-        DestroyInstance(ref _freeDragInstance);
-        DestroyInstance(ref _snappedInstance);
+        _lastPathFrom = null;
+        _lastPathTo = null;
+        _isPathVisible = false;
+        _view.ClearAll();
     }
     #endregion
 
-    #region 查詢機制
+    #region Queries
+    private bool TryResolveVisualAssets(PieceID pieceId, out GameObject previewPrefab, out Material teamMaterial)
+    {
+        previewPrefab = null;
+        teamMaterial = null;
+
+        ChessPiece piece = FindPiece(pieceId);
+        if (piece == null || !_cardConfigProvider.TryGetConfig(piece.Type, out CardConfig config))
+            return false;
+
+        previewPrefab = config.previewPrefab;
+
+        int teamIndex = (int)piece.Team;
+        if (_settings != null && _settings.TeamMaterials != null &&
+            teamIndex >= 0 && teamIndex < _settings.TeamMaterials.Length)
+        {
+            teamMaterial = _settings.TeamMaterials[teamIndex];
+        }
+
+        return previewPrefab != null;
+    }
+
     private ChessPiece FindPiece(PieceID pieceId)
     {
         if (pieceId == null) return null;
 
-        // 1. 查詢棋盤
         var piece = _board.GetPieceById(pieceId);
         if (piece != null) return piece;
 
-        // 2. 查詢待命區
-        if (_standbyZone != null)
-        {
-            return _standbyZone.GetPieceById(pieceId);
-        }
-
-        return null;
+        return _standbyZone != null ? _standbyZone.GetPieceById(pieceId) : null;
     }
     #endregion
-
-    private void OnPhaseEnd(PhaseEndRequestedSignal signal)
-    {
-        ClearAllPreviews();
-    }
-
-    private GameObject CreatePreviewInstance(PieceID pieceId)
-    {
-        var piece = FindPiece(pieceId);
-        if (piece == null || !_cardConfigProvider.TryGetConfig(piece.Type, out CardConfig config))
-            return null;
-
-        GameObject instance = Instantiate(config.previewPrefab);
-        instance.transform.localScale = Vector3.one * _previewScale;
-        SetupPreviewVisuals(instance, piece.Team);
-        return instance;
-    }
-
-    private void SetupPreviewVisuals(GameObject instance, Team team)
-    {
-        // 1. 設定 Ignore Raycast Layer 防止擋住滑鼠射線
-        SetLayerRecursive(instance, LayerMask.NameToLayer("Ignore Raycast"));
-
-        // 2. 關閉碰撞
-        var colliders = instance.GetComponentsInChildren<Collider>();
-        foreach (var col in colliders) col.enabled = false;
-
-        // 3. 處理材質與 DOTween 動畫
-        var renderers = instance.GetComponentsInChildren<MeshRenderer>();
-        foreach (var renderer in renderers)
-        {
-            if (_settings != null && _settings.TeamMaterials != null)
-            {
-                renderer.material = _settings.TeamMaterials[(int)team];
-            }
-
-            foreach (var material in renderer.materials)
-            {
-                material.SetFloat("_Mode", 3); // Transparent
-                material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                material.SetInt("_ZWrite", 0);
-                material.DisableKeyword("_ALPHATEST_ON");
-                material.EnableKeyword("_ALPHABLEND_ON");
-                material.renderQueue = 3000;
-
-                // 初始透明度設為 0，然後用 DOTween 平滑淡入
-                Color color = material.color;
-                color.a = 0f;
-                material.color = color;
-
-                material.DOFade(_previewAlpha, 0.2f).SetLink(instance);
-            }
-        }
-    }
-
-    private void DestroyInstance(ref GameObject instance)
-    {
-        if (instance != null)
-        {
-            // SetLink 會自動處理 DOTween 的銷毀，這裡直接 Destroy 即可
-            Destroy(instance);
-            instance = null;
-        }
-    }
-
-    private void SetLayerRecursive(GameObject obj, int newLayer)
-    {
-        obj.layer = newLayer;
-        foreach (Transform child in obj.transform)
-        {
-            SetLayerRecursive(child.gameObject, newLayer);
-        }
-    }
 }

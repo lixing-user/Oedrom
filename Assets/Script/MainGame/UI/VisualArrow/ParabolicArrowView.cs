@@ -10,14 +10,20 @@ public enum ModelAxis
     PositiveZ, NegativeZ
 }
 
+/// <summary>
+/// 拋物線 3D 箭頭的純視覺元件（View 層）。
+/// 負責將原始箭頭 Mesh 沿二次貝茲曲線彎曲，並將曲線進度寫入 UV2 供 Shader Graph 驅動動態漸變：
+/// - UV2.x (Shader Graph UV1.r)：沿曲線進度（起點 0 → 尖端 1）
+/// - UV2.y (Shader Graph UV1.g)：箭頭區間進度（箭身 0；進入箭頭後由底緣 0 → 最尖端 1）
+/// </summary>
 public class ParabolicArrowView : MonoBehaviour
 {
+    #region Inspector Settings
     [Header("視覺元件")]
     public MeshFilter BodyMeshFilter;
 
-
     [Header("模型軸向設定")]
-    [Tooltip("模型『尖端』所指的方向（Mesh 區域座標）。你的模型尖端朝上，請選 PositiveY")]
+    [Tooltip("模型『尖端』所指的方向（Mesh 區域座標）。模型尖端朝上時選 PositiveY")]
     public ModelAxis ForwardAxis = ModelAxis.PositiveY;
     [Tooltip("模型『平面法線』方向，彎曲後會朝向世界上方。必須與 ForwardAxis 垂直")]
     public ModelAxis UpAxis = ModelAxis.PositiveX;
@@ -30,22 +36,11 @@ public class ParabolicArrowView : MonoBehaviour
     [Tooltip("是否把模型截面置中到曲線上（Pivot 不在中心時很有用）")]
     public bool CenterCrossSection = true;
 
-
     [Header("曲線參數")]
     [Tooltip("拋物線的高度")]
     public float ArcHeight = 2.0f;
-    [Tooltip("弧長查表的取樣數，越大越準確（影響不大，64 足夠）")]
+    [Tooltip("弧長查表的取樣數，越大越準確（64 通常足夠）")]
     [Range(16, 256)] public int ArcLengthSamples = 64;
-
-
-    [Header("動態特效")]
-    [Tooltip("材質 UV 滾動的速度")]
-    public float UvScrollSpeed = 1.0f;
-    [Tooltip("UV 滾動方向")]
-    public Vector2 UvScrollDirection = new Vector2(-1f, 0f);
-    [Tooltip("3D 箭身材質是否也要滾動 UV（LineRenderer 材質固定會滾動）")]
-    public bool ScrollBodyUV = false;
-
 
     [Header("地形貼齊設定")]
     [Tooltip("地形的 Layer，用於射線檢測高度")]
@@ -53,31 +48,30 @@ public class ParabolicArrowView : MonoBehaviour
     [Tooltip("箭頭起終點距離地面的額外高度")]
     public float HeightOffset = 0.5f;
 
-
     [Header("測試（僅限把 Prefab 直接放進場景測試時使用）")]
     [SerializeField] private bool _testOnStart = false;
     [SerializeField] private Vector3 _testEndOffset = new Vector3(4f, 0f, 3f);
+    #endregion
 
-
+    #region Runtime State & Mesh Cache
     private Vector3 _startPos;
     private Vector3 _endPos;
     private Vector3 _controlPoint;
-    private float[] _lenTable;      // 累積弧長表，長度 = 取樣數 + 1
+    private float[] _lenTable;
     private float _curveLength;
+    private bool _isSetup;
 
-    // Mesh 快取
     private Mesh _sourceMesh;
     private Mesh _bentMesh;
     private Vector3[] _srcVertices;
     private Vector3[] _srcNormals;
     private Vector4[] _srcTangents;
+
     private Vector3[] _dstVertices;
     private Vector3[] _dstNormals;
     private Vector4[] _dstTangents;
-
-    private Material _bodyMaterial;
-    private bool _isSetup;
-
+    private Vector2[] _dstUV2;
+    #endregion
 
     #region Unity Lifecycle
     private void Awake()
@@ -85,16 +79,14 @@ public class ParabolicArrowView : MonoBehaviour
         if (BodyMeshFilter != null)
         {
             InitBodyMesh();
-
-            var bodyRenderer = BodyMeshFilter.GetComponent<MeshRenderer>();
-            if (bodyRenderer != null && ScrollBodyUV)
-            {
-                _bodyMaterial = bodyRenderer.material;
-            }
         }
 
-        if (SurfaceLayerMask == 0) SurfaceLayerMask = LayerMask.GetMask("Terrain", "Board");
+        if (SurfaceLayerMask == 0)
+        {
+            SurfaceLayerMask = LayerMask.GetMask("Terrain", "Board");
+        }
     }
+
     private void Start()
     {
         if (_testOnStart && !_isSetup)
@@ -103,23 +95,19 @@ public class ParabolicArrowView : MonoBehaviour
         }
     }
 
-    private void Update()
-    {
-        if (UvScrollSpeed == 0f || _bodyMaterial == null) return;
-
-        _bodyMaterial.mainTextureOffset = UvScrollDirection * (Time.time * UvScrollSpeed);
-    }
-
     private void OnDestroy()
     {
-        // 執行期複製出來的資源需要手動釋放，否則會累積在記憶體
-        if (_bentMesh != null) Destroy(_bentMesh);
-        if (_bodyMaterial != null) Destroy(_bodyMaterial);
+        if (_bentMesh != null)
+        {
+            Destroy(_bentMesh);
+        }
     }
     #endregion
 
     #region Public API
-    // 由 Service 呼叫：初始化箭頭的起點與終點
+    /// <summary>
+    /// 初始化箭頭的起點與終點，並重建彎曲後的 Mesh 與 UV2。
+    /// </summary>
     public void Setup(Vector3 startWorldPos, Vector3 endWorldPos)
     {
         Vector3 startGround = AdjustHeightToTerrain(startWorldPos);
@@ -131,7 +119,10 @@ public class ParabolicArrowView : MonoBehaviour
 
         BuildArcTable();
 
-        if (_bentMesh != null) BendMesh();
+        if (_bentMesh != null)
+        {
+            BendMesh();
+        }
 
         _isSetup = true;
     }
@@ -149,8 +140,10 @@ public class ParabolicArrowView : MonoBehaviour
 
         if (!_sourceMesh.isReadable)
         {
-            Debug.LogError($"[ParabolicArrowView] Mesh「{_sourceMesh.name}」未開啟 Read/Write，無法彎曲。" +
-                           "請到模型的 Import Settings > Model 勾選 Read/Write，並把 Mesh Compression 設為 Off。", this);
+            Debug.LogError(
+                $"[ParabolicArrowView] Mesh「{_sourceMesh.name}」未開啟 Read/Write，無法彎曲。" +
+                "請到模型的 Import Settings > Model 勾選 Read/Write，並把 Mesh Compression 設為 Off。",
+                this);
             return;
         }
 
@@ -159,11 +152,10 @@ public class ParabolicArrowView : MonoBehaviour
         Vector4[] meshTangents = _sourceMesh.tangents;
         int count = meshVertices.Length;
 
-        // 把「箭頭模型物件相對於根物件的 Transform」（含旋轉與非等比縮放）烘進頂點。
-        // 這樣腳本看到的形狀 = 你在 Prefab 編輯畫面中看到的形狀，
-        // 不會因為模型物件上的 Scale (例如 0.13, 6.3, 2.7) 被忽略而變形。
+        // 把模型物件相對於根物件的 Transform（含旋轉與非等比縮放）烘進頂點，
+        // 確保腳本看到的形狀與 Prefab 編輯畫面一致
         Matrix4x4 rel = transform.worldToLocalMatrix * BodyMeshFilter.transform.localToWorldMatrix;
-        Matrix4x4 relNormal = rel.inverse.transpose;    // 法線需用反轉置矩陣，非等比縮放下才正確
+        Matrix4x4 relNormal = rel.inverse.transpose;
 
         _srcVertices = new Vector3[count];
         for (int i = 0; i < count; i++)
@@ -194,8 +186,8 @@ public class ParabolicArrowView : MonoBehaviour
         }
 
         _dstVertices = new Vector3[count];
+        _dstUV2 = new Vector2[count];
 
-        // 每個箭頭實例使用自己的 Mesh 副本，避免互相影響或改到原始資產
         _bentMesh = Instantiate(_sourceMesh);
         _bentMesh.name = _sourceMesh.name + " (Bent)";
         _bentMesh.MarkDynamic();
@@ -206,14 +198,14 @@ public class ParabolicArrowView : MonoBehaviour
     {
         if (_curveLength < 1e-4f) return;
 
-        Vector3 axF = AxisToVector(ForwardAxis);   // 模型長度方向（尖端）
-        Vector3 axU = AxisToVector(UpAxis);        // 模型朝上方向
+        Vector3 axF = AxisToVector(ForwardAxis);
+        Vector3 axU = AxisToVector(UpAxis);
         if (Mathf.Abs(Vector3.Dot(axF, axU)) > 0.01f)
         {
             Debug.LogError("[ParabolicArrowView] ForwardAxis 與 UpAxis 必須互相垂直。", this);
             return;
         }
-        Vector3 axR = Vector3.Cross(axU, axF);     // 模型右方向（左手座標系）
+        Vector3 axR = Vector3.Cross(axU, axF);
 
         int count = _srcVertices.Length;
 
@@ -250,14 +242,16 @@ public class ParabolicArrowView : MonoBehaviour
         float scale = Mathf.Max(0.0001f, ModelScale);
         if (headModelLen > 1e-5f)
         {
-            // 路徑太短時，等比縮小整支箭，讓頭部不超過上限
             float maxHeadWorld = _curveLength * MaxHeadFraction;
-            if (headModelLen * scale > maxHeadWorld) scale = maxHeadWorld / headModelLen;
+            if (headModelLen * scale > maxHeadWorld)
+            {
+                scale = maxHeadWorld / headModelLen;
+            }
         }
         float headWorldLen = headModelLen * scale;
         float bodyWorldLen = Mathf.Max(0f, _curveLength - headWorldLen);
 
-        // ── Pass 2：把每個頂點放到曲線上 ──
+        // ── Pass 2：把每個頂點放到曲線上並寫入 UV2 ──
         Matrix4x4 worldToLocal = BodyMeshFilter.transform.worldToLocalMatrix;
 
         for (int i = 0; i < count; i++)
@@ -268,19 +262,19 @@ public class ParabolicArrowView : MonoBehaviour
             float s = (Vector3.Dot(v, axR) - sCenter) * scale;
 
             // 沿曲線的弧長距離：箭身依比例拉伸，箭頭維持原比例
-            float d;
-            if (f <= headStartF)
-            {
-                d = bodyModelLen > 1e-5f ? (f - minF) / bodyModelLen * bodyWorldLen : 0f;
-            }
-            else
-            {
-                d = bodyWorldLen + (f - headStartF) * scale;
-            }
+            float d = f <= headStartF
+                ? (bodyModelLen > 1e-5f ? (f - minF) / bodyModelLen * bodyWorldLen : 0f)
+                : bodyWorldLen + (f - headStartF) * scale;
+
+            // UV2.x = 曲線總進度 (0~1)；UV2.y = 箭頭區間進度（箭身 0，箭頭底緣 0 → 最尖端 1）
+            float progress = Mathf.Clamp01(d / _curveLength);
+            float headProgress = (f > headStartF && headModelLen > 1e-5f)
+                ? Mathf.Clamp01((f - headStartF) / headModelLen)
+                : 0f;
+            _dstUV2[i] = new Vector2(headProgress, progress);
 
             SampleCurve(d, out Vector3 pos, out Vector3 tangent);
 
-            // 曲線上該點的座標系：tangent = 前進方向，right = 水平側向，up = 垂直於前兩者
             Vector3 right = Vector3.Cross(Vector3.up, tangent);
             if (right.sqrMagnitude < 1e-6f) right = Vector3.right;
             right.Normalize();
@@ -307,72 +301,45 @@ public class ParabolicArrowView : MonoBehaviour
         }
 
         _bentMesh.vertices = _dstVertices;
+        _bentMesh.uv2 = _dstUV2;
         if (_dstNormals != null) _bentMesh.normals = _dstNormals;
         if (_dstTangents != null) _bentMesh.tangents = _dstTangents;
         _bentMesh.RecalculateBounds();
     }
 
-    private static Vector3 AxisToVector(ModelAxis axis)
+    private static Vector3 AxisToVector(ModelAxis axis) => axis switch
     {
-        switch (axis)
-        {
-            case ModelAxis.PositiveX: return Vector3.right;
-            case ModelAxis.NegativeX: return Vector3.left;
-            case ModelAxis.PositiveY: return Vector3.up;
-            case ModelAxis.NegativeY: return Vector3.down;
-            case ModelAxis.PositiveZ: return Vector3.forward;
-            default: return Vector3.back;
-        }
-    }
+        ModelAxis.PositiveX => Vector3.right,
+        ModelAxis.NegativeX => Vector3.left,
+        ModelAxis.PositiveY => Vector3.up,
+        ModelAxis.NegativeY => Vector3.down,
+        ModelAxis.PositiveZ => Vector3.forward,
+        _ => Vector3.back
+    };
     #endregion
 
+    #region Terrain
     private Vector3 AdjustHeightToTerrain(Vector3 flatPosition)
     {
         Vector3 rayStart = new Vector3(flatPosition.x, 100f, flatPosition.z);
 
         if (Physics.Raycast(rayStart, Vector3.down, out RaycastHit hit, 200f, SurfaceLayerMask))
         {
-            return hit.point; // 回傳打到地形的真實 3D 座標
+            return hit.point;
         }
 
-        // 如果沒打到（例如場景外），就回傳原本的座標
         return flatPosition;
     }
+    #endregion
 
-    //private void DrawArc()
-    //{
-    //    // 計算控制點 (Control Point)，決定拋物線的頂點
-    //    Vector3 midPoint = (_startPos + _endPos) / 2f;
-    //    Vector3 controlPoint = midPoint + Vector3.up * ArcHeight;
-
-    //    // 計算貝茲曲線上的所有頂點
-    //    for (int i = 0; i < Resolution; i++)
-    //    {
-    //        float t = i / (float)(Resolution - 1);
-    //        Vector3 pointOnCurve = CalculateBezierPoint(t, _startPos, controlPoint, _endPos);
-    //        LineRenderer.SetPosition(i, pointOnCurve);
-    //    }
-
-    //    // 處理箭頭頭部 (ArrowHead) 的位置與旋轉
-    //    if (ArrowHead != null)
-    //    {
-    //        // 將箭頭放在最後一個點
-    //        ArrowHead.position = _endPos;
-
-    //        // 計算最後一小段的方向，讓箭頭指向終點
-    //        Vector3 direction = (_endPos - LineRenderer.GetPosition(Resolution - 2)).normalized;
-    //        if (direction != Vector3.zero)
-    //        {
-    //            ArrowHead.rotation = Quaternion.LookRotation(direction);
-    //        }
-    //    }
-    //}
     #region Curve (Quadratic Bezier + Arc Length)
-    // 建立累積弧長表，讓「沿曲線走 d 公尺」可以反查出 t，避免貝茲曲線 t 分佈不均造成箭身拉伸不均勻
     private void BuildArcTable()
     {
         int n = Mathf.Max(8, ArcLengthSamples);
-        if (_lenTable == null || _lenTable.Length != n + 1) _lenTable = new float[n + 1];
+        if (_lenTable == null || _lenTable.Length != n + 1)
+        {
+            _lenTable = new float[n + 1];
+        }
 
         _lenTable[0] = 0f;
         Vector3 prev = _startPos;
@@ -385,7 +352,6 @@ public class ParabolicArrowView : MonoBehaviour
         _curveLength = _lenTable[n];
     }
 
-    // 取得曲線上「距離起點 distance」處的位置與單位切線
     private void SampleCurve(float distance, out Vector3 position, out Vector3 tangent)
     {
         int n = _lenTable.Length - 1;

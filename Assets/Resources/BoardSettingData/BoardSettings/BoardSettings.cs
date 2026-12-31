@@ -47,6 +47,7 @@ public class PieceMoveAnimSettings
     [Tooltip("敵方移動速度倍率（略慢以方便鏡頭追蹤）")]
     public float EnemySpeedMultiplier = 0.8f;
 
+
     [Header("高度與地形採樣（越遠越高）")]
     public float BaseArcHeight = 0.35f;
     public float HeightPerUnit = 0.2f;
@@ -59,4 +60,18 @@ public class PieceMoveAnimSettings
     [Header("著地節奏（比例越高，下落越快越重）")]
     [Range(0.5f, 0.85f)] public float MinRiseRatio = 0.58f;
     [Range(0.5f, 0.85f)] public float MaxRiseRatio = 0.72f;
+
+
+    [Header("吃子演出（延長滯空 + 空中停頓 + 重擊著陸）")]
+    [Tooltip("吃子時額外拉高的弧頂高度，確保走 1 格吃子也有足夠落差")]
+    public float CaptureExtraHeight = 0.65f;
+
+    [Tooltip("吃子上升時間倍率（>1 延長起跳與滯空感）")]
+    public float CaptureRiseMultiplier = 1.2f;
+
+    [Tooltip("抵達目標正上方後的空中停頓秒數")]
+    public float CaptureHangDuration = 0.14f;
+
+    [Tooltip("重擊下落的固定秒數（越短砸地越重）")]
+    public float CaptureSlamDuration = 0.12f;
 }

@@ -26,8 +26,8 @@ public class PieceDTO
         CardId = piece.SourceCardId?.Value;
         type = piece.Type;
         team = (int)piece.Team;
-        currentX = piece.CurrentPosition.X;
-        currentY = piece.CurrentPosition.Y;
+        currentX = piece.CurrentPosition?.X ?? -1;
+        currentY = piece.CurrentPosition?.Y ?? -1;
         hasMoved = piece.HasMoved;
         isCaptured = piece.IsCaptured;
         isReversed = piece.IsReversed;

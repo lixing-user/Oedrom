@@ -27,24 +27,45 @@ public class BoardFView : MonoBehaviour, IBoardFView
     #region ªì©l¤Æ&¸j©w
     void Start()
     {
-        autoArrangeButton.OnClicked += () => OnArrangeRequest?.Invoke();
-        resetButton.OnClicked += () => OnResetRequest?.Invoke();
-        startGameButton.OnClicked += () => OnStartGameClicked?.Invoke();
-        //undoButton.OnClicked += () => OnUndoClicked?.Invoke();
-        endGameButton.OnClicked += () => OnBackMainGameRequest?.Invoke();
+        autoArrangeButton.OnClicked += OnArrangeButtonClicked;
+        resetButton.OnClicked += OnResetButtonClicked;
+        startGameButton.OnClicked += OnStartGameButtonClicked;
+        //undoButton.OnClicked += OnUndoClicked;
+        endGameButton.OnClicked += OnBackMainGameButtonClicked;
 
-        MGFSceneTransitionPanel.OnBackRequested += () => OnBackClicked?.Invoke();
+        MGFSceneTransitionPanel.OnBackRequested += OnBackButtonClicked;;
     }
 
     void OnDestroy()
     {
-        autoArrangeButton.OnClicked -= () => OnArrangeRequest?.Invoke();
-        resetButton.OnClicked -= () => OnResetRequest?.Invoke();
-        startGameButton.OnClicked -= () => OnStartGameClicked?.Invoke();
-        //undoButton.OnClicked -= () => OnUndoClicked?.Invoke();
-        endGameButton.OnClicked -= () => OnBackMainGameRequest?.Invoke();
+        autoArrangeButton.OnClicked -= OnArrangeButtonClicked;
+        resetButton.OnClicked -= OnResetButtonClicked;
+        startGameButton.OnClicked -= OnStartGameButtonClicked;
+        //undoButton.OnClicked -= OnUndoClicked;
+        endGameButton.OnClicked -= OnBackMainGameButtonClicked;
 
-        MGFSceneTransitionPanel.OnBackRequested += () => OnBackClicked?.Invoke();
+        MGFSceneTransitionPanel.OnBackRequested -= OnBackButtonClicked;;
+    }
+
+    private void OnArrangeButtonClicked()
+    {
+        OnArrangeRequest?.Invoke();
+    }
+    private void OnResetButtonClicked()
+    {
+        OnResetRequest?.Invoke();
+    }
+    private void OnStartGameButtonClicked()
+    {
+        OnStartGameClicked?.Invoke();
+    }
+    private void OnBackMainGameButtonClicked()
+    {
+        OnBackMainGameRequest?.Invoke();
+    }
+    private void OnBackButtonClicked()
+    {
+        OnBackClicked?.Invoke();
     }
     #endregion
 

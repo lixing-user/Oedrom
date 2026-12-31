@@ -51,8 +51,7 @@ public class TerrainHeightSampler : ITerrainHeightSampler
         }
 
         // 4. 若未碰撞，返回預設平面高度
-        Debug.LogWarning($"[TerrainHeightSampler] 未找到地形高度 at ({x}, {y})");
-        return _settings.BoardCenter.y;  // 或其他預設值
+        return _settings.BoardCenter.y;  
     }
 
     public float GetTerrainHeightAt(Vector3 worldXZ)

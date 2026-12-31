@@ -6,9 +6,18 @@ public class GeneralChessboardInstaller : MonoInstaller
     [SerializeField] private GameObject _tilePrefab;
     [SerializeField] private GameObject _targetFlagPrefab;
 
+    [Header("½L­±¥´À»¦^õX")]
+    [SerializeField] private BoardImpactProfile _impactProfile;
+
     public override void InstallBindings()
     {
         Container.BindInstance(BoardContextId.BattleBoard).AsSingle();
+
+        if (_impactProfile != null)
+        {
+            Container.BindInstance(_impactProfile).AsSingle();
+            Container.BindInterfacesTo<BoardImpactPresenter>().AsSingle().NonLazy();
+        }
 
         #region Board Domain Service
         Container.Bind<BoardDimensionsFactory>().AsSingle();
@@ -68,14 +77,17 @@ public class GeneralChessboardInstaller : MonoInstaller
 
         // Piece Move Validate
         Container.Bind<IMoveValidateService>().To<MoveValidator>().AsSingle();
-
+        Container.Bind<IThreatQueryService>().To<ThreatQueryService>().AsSingle();
 
         //Piece Visualize
         Container.BindInterfacesAndSelfTo<BoardVisualizer>().AsSingle();
-        Container.Bind<IPiecePreviewVisualizerService>().To<PiecePreviewVisualizerService>()
-        .FromComponentInHierarchy()
-        .AsSingle()
-        .NonLazy();
+
+        Container.Bind<IPiecePreviewView>()
+            .To<PiecePreviewView>()
+            .FromComponentInHierarchy()
+            .AsSingle();
+
+        Container.BindInterfacesTo<PiecePreviewVisualizerService>().AsSingle();
 
         Container.Bind<IArrowVisualizerPresenter>().To<ArrowVisualizerPresenter>().FromComponentInHierarchy().AsSingle();
         Container.Bind<IArrowVisualizerService>().To<ArrowVisualizerService>().AsSingle();
@@ -85,6 +97,8 @@ public class GeneralChessboardInstaller : MonoInstaller
         .AsSingle();
 
         Container.BindInterfacesAndSelfTo<PieceVisualPresenter>().AsSingle().NonLazy();
+        Container.BindInterfacesTo<PieceHoverPresenter>().AsSingle().NonLazy();
+        Container.BindInterfacesTo<PieceHeldPresenter>().AsSingle().NonLazy();
         Container.BindInterfacesAndSelfTo<PieceBattleStagingPresenter>().AsSingle().NonLazy();
         Container.Bind<PieceMoveAnimCalculator>().AsSingle();
 

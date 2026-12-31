@@ -18,11 +18,28 @@ public class ChessboardFInstaller : MonoInstaller
        .WithArguments("my8*8Chess") // 場景專屬 variant
        .NonLazy();
 
-        Container.Bind<IAIService>().To<AIService>().AsSingle();
-        Container.Bind<IFallbackAIService>().To<FallbackTacticalAI>().AsSingle();
+        // 中高強度 + 啟用 TargetPiece 哨兵 + (none) 走後備
+        Container.BindInstance(AIServiceConfig.FinalBattle).AsSingle();
+
+        Container.Bind<AIService>().AsSingle();
+
+        Container.Bind(
+                typeof(PriorityTacticalAI),
+                typeof(IFallbackAIService),
+                typeof(ITacticalAdvisorService))
+            .To<PriorityTacticalAI>()
+            .AsSingle()
+            .WithArguments(false);
+
+        Container.Bind<IAIService>()
+            .To<AIServiceRouter>()
+            .AsSingle()
+            .WithArguments(10);
 
         Container.Bind<IBoardStateSnapshot>().To<BoardStateSnapshotProvider>().AsSingle();
         Container.Bind<FENAdapter>().AsSingle();
+
+        Container.Bind<ITargetPieceService>().To<TargetPieceService>().AsSingle();
         #endregion
 
         #region Board Domain Service

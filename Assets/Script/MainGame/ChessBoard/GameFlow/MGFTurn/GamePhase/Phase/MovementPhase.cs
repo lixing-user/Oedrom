@@ -9,6 +9,7 @@ using Zenject;
 public class MovementPhase : IGamePhaseState
 {
     [Inject] private List<IPhaseInputProvider> _inputProviders;
+    [Inject] private readonly IArrowVisualizerService _arrowService;
 
     private GamePhaseStateMachine _machine;
     private GamePhaseModel _model;
@@ -65,16 +66,22 @@ public class MovementPhase : IGamePhaseState
     {
         Debug.Log("[MovementPhase] 開始執行階段流程...");
 
+        int version = _machine.PhaseVersion;
+
         // 1. 決定誰是目前的控制者 (Provider)
         var currentProvider = _inputProviders.Find(p => p.Team == _facade.GetCurrentTeam());
 
         // 2. 獲取移動指令 (如果是玩家，會在這裡卡住直到他按「結束回合」)
         List<PendingPieceMove> moves = await currentProvider.GetMovementCommandsAsync();
 
-        // 3. 【關鍵】由 Phase 統一發射執行訊號
+        if (!_machine.IsCurrent(version)) return;
+
+        _arrowService.ClearArrows();
+
+        // 3. 由 Phase 統一發射執行訊號
         if (moves != null && moves.Count > 0)
         {
-            // 【新增細節】如果是 AI，也要把指令寫入 PendingMoves，確保資料對稱性
+            // 如果是 AI，也要把指令寫入 PendingMoves，確保資料對稱性
             if (_facade.GetCurrentTeam() == Team.Black)
             {
                 _model.ClearPendingMoves();

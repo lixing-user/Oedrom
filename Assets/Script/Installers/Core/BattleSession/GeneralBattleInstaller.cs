@@ -3,19 +3,22 @@ using Zenject;
 
 public class GeneralBattleInstaller : MonoInstaller
 {
-    [Header("遊戲設定參數")]
-    [SerializeField] private BoardAudioProfile _audioProfile;
-
     public override void InstallBindings()
     {
         #region Camera Control
         Container.BindInterfacesAndSelfTo<CameraPresenterS>().FromComponentInHierarchy().AsSingle();
         Container.BindInterfacesAndSelfTo<CameraInputService>().AsSingle();
+
+        // 綁定鏡頭震動轉接器
+        Container.Bind<ICameraShakeService>()
+            .To<CinemachineCameraShakeService>()
+            .FromComponentInHierarchy()
+            .AsSingle();
         #endregion
 
-        #region Audio System
-        Container.BindInstance(_audioProfile);
-        Container.BindInterfacesAndSelfTo<BoardAudioPresenter>().AsSingle().NonLazy();
+        #region Lighting System
+        Container.Bind<IBoardLightingView>().To<BoardLightingView>().FromComponentInHierarchy().AsSingle();
+        Container.BindInterfacesTo<BattleFlowLightingDirector>().AsSingle();
         #endregion
 
         #region UI Elements
@@ -27,13 +30,22 @@ public class GeneralBattleInstaller : MonoInstaller
         Container.Bind<GuidePanelView>().FromComponentInHierarchy().AsSingle();
         Container.BindInterfacesAndSelfTo<GuidePanelPresenter>().AsSingle();
 
-        Container.Bind<IFlowPresentation>().To<GameFlowViewS>().FromComponentInHierarchy().AsSingle();
+        Container.BindInterfacesAndSelfTo<GameFlowViewS>().FromComponentInHierarchy().AsSingle();
         Container.Bind<GameFlowPresenterS>().FromComponentInHierarchy().AsSingle();
+
+        Container.BindInterfacesAndSelfTo<BattleEndSequencer>().AsSingle();
+        Container.Bind<BattleEndTransitionSet>().FromComponentInHierarchy().AsSingle();
 
         // 資源容器介面綁定
         BindResourceContainer<SupplyContainer>("SupplyContainer");
         BindResourceContainer<MoraleContainer>("MoraleContainer");
         BindResourceContainer<PopularityContainer>("PopularityContainer");
+
+
+        // 純視覺優化
+        Container.Bind<IDamageVignetteView>().To<DamageVignetteView>().FromComponentInHierarchy().AsSingle();
+        Container.Bind<IScreenDamageEffectService>().To<ScreenDamageEffectService>().AsSingle();
+        Container.BindInterfacesTo<PlayerDamageFeedbackPresenter>().AsSingle();
 
         Container.BindInterfacesAndSelfTo<UniversalCheckmateDirector>().AsSingle();
         Container.Bind<CheckmateUXView>().FromComponentInHierarchy().AsSingle();

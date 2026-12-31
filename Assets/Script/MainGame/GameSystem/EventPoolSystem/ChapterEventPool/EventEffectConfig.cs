@@ -28,8 +28,8 @@ public class EventEffectConfig
 
     [AllowNesting]
     [BoxGroup("棋子與牌組")]
-    [ShowIf("effectType", EventEffectType.DeckEffect)]
-    public ChessPieceType targetPieceType; // 獲得的棋子類型 (若為 None 代表隨機)
+    [ShowIf("IsCardTypeRelated")]
+    public ChessPieceType targetPieceType; // 獲得或失去的棋子類型 (若為 None 代表隨機)
 
     [AllowNesting]
     [BoxGroup("棋子與牌組")]
@@ -92,6 +92,9 @@ public class EventEffectConfig
     private bool IsValueNeeded => effectType != EventEffectType.TriggerBattle ;
     private bool IsDurationNeeded => effectType == EventEffectType.ResourceModifier || effectType == EventEffectType.CombatModifier || effectType == EventEffectType.StatusEffect;
     private bool ShowRandomPool => effectType == EventEffectType.DeckEffect && targetPieceType == ChessPieceType.None;
+    private bool IsCardTypeRelated =>
+    effectType == EventEffectType.DeckEffect ||
+    effectType == EventEffectType.RemoveCardEffect;
     #endregion
 }
 

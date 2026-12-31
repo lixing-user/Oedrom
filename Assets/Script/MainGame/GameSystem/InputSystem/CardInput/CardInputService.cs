@@ -8,6 +8,7 @@ using Zenject;
 //Application Layer
 public class CardInputService : ICardInputService
 {
+    #region Dependencies
     [InjectOptional] private readonly List<ICardSelectionExtension> _selectionExtensions;
 
     [Inject] private ICardVisualizerService _visualizer;
@@ -18,6 +19,7 @@ public class CardInputService : ICardInputService
     [Inject] private IHandService _handManager;
     [Inject] private IHandUIStateManager _handUIManager;
     [Inject] private ICardConfigProvider _cardConfigProvider;
+    #endregion
 
     private CardState _currentState = CardState.Idle;
     private CardID _selectedCardId = CardID.Empty;
@@ -25,6 +27,10 @@ public class CardInputService : ICardInputService
     private float _longPressThreshold = 0.4f;
 
     public CardState CurrentState => _currentState;
+
+    #region Events
+    public event Action<CardID> OnCardPicked;
+    #endregion
 
     public void ProcessInput(InputData inputData)
     {
@@ -167,7 +173,8 @@ public class CardInputService : ICardInputService
         _currentState = CardState.Hover;
         _pointerDownTime = inputData.Timestamp;
         _selectedCardId = card.CardId;
-        //PieceInfoPanel.Instance.Show(cardData);
+
+        OnCardPicked?.Invoke(card.CardId);
     }
 
     private void TransitionToDragging(InputData inputData, HandCard card)
@@ -207,6 +214,7 @@ public class CardInputService : ICardInputService
 
 public interface ICardInputService
 {
+    event Action<CardID> OnCardPicked;
     void ProcessInput(InputData inputData);
     CardState CurrentState { get; }
     void ForceCancel();

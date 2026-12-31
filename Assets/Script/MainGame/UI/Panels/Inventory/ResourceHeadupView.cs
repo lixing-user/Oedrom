@@ -39,6 +39,17 @@ public class ResourceHeadupView : MonoBehaviour, IPointerEnterHandler, IPointerE
     [SerializeField] private Vector2 _questSubtlePos = new Vector2(200, 0);
     #endregion
 
+    #region Status Panel
+    [Header("Status Panel References")]
+    [SerializeField] private RectTransform _statusPanelRect;
+    [SerializeField] private CanvasGroup _statusCanvasGroup;
+    [SerializeField] private HeadupHoverZone _statusHoverZone;
+
+    [Header("Status Panel Positions")]
+    [SerializeField] private Vector2 _statusStandardPos = Vector2.zero;
+    [SerializeField] private Vector2 _statusSubtlePos = new Vector2(200, 0);
+    #endregion
+
     // 資源面板判定
     public event Action OnPointerEntered;
     public event Action OnPointerExited;
@@ -47,30 +58,50 @@ public class ResourceHeadupView : MonoBehaviour, IPointerEnterHandler, IPointerE
     public event Action OnQuestPointerEntered;
     public event Action OnQuestPointerExited;
 
-    // 兩組各自一條 Sequence，互不干擾
+    // 狀態面板判定（獨立的 HeadupHoverZone）
+    public event Action OnStatusPointerEntered;
+    public event Action OnStatusPointerExited;
+
+    // 各自一條 Sequence，互不干擾
     private Sequence _resourceSequence;
     private Sequence _questSequence;
+    private Sequence _statusSequence;
 
     private CanvasGroup Group => _canvasGroup ??= GetComponent<CanvasGroup>();
 
 
     private void OnEnable()
     {
-        if (_questHoverZone == null) return;
-        _questHoverZone.PointerEntered += HandleQuestZoneEntered;
-        _questHoverZone.PointerExited += HandleQuestZoneExited;
+        if (_questHoverZone != null)
+        {
+            _questHoverZone.PointerEntered += HandleQuestZoneEntered;
+            _questHoverZone.PointerExited += HandleQuestZoneExited;
+        }
+        if (_statusHoverZone != null)
+        {
+            _statusHoverZone.PointerEntered += HandleStatusZoneEntered;
+            _statusHoverZone.PointerExited += HandleStatusZoneExited;
+        }
     }
 
     private void OnDisable()
     {
-        if (_questHoverZone == null) return;
-        _questHoverZone.PointerEntered -= HandleQuestZoneEntered;
-        _questHoverZone.PointerExited -= HandleQuestZoneExited;
+        if (_questHoverZone != null)
+        {
+            _questHoverZone.PointerEntered -= HandleQuestZoneEntered;
+            _questHoverZone.PointerExited -= HandleQuestZoneExited;
+        }
+        if (_statusHoverZone != null)
+        {
+            _statusHoverZone.PointerEntered -= HandleStatusZoneEntered;
+            _statusHoverZone.PointerExited -= HandleStatusZoneExited;
+        }
     }
     private void OnDestroy()
     {
         _resourceSequence?.Kill();
         _questSequence?.Kill();
+        _statusSequence?.Kill();
     }
 
     public void OnPointerEnter(PointerEventData eventData)
@@ -84,7 +115,8 @@ public class ResourceHeadupView : MonoBehaviour, IPointerEnterHandler, IPointerE
     }
     private void HandleQuestZoneEntered() => OnQuestPointerEntered?.Invoke();
     private void HandleQuestZoneExited() => OnQuestPointerExited?.Invoke();
-
+    private void HandleStatusZoneEntered() => OnStatusPointerEntered?.Invoke();
+    private void HandleStatusZoneExited() => OnStatusPointerExited?.Invoke();
 
     #region Transitions
     public void TransitionResourcesTo(UIVisibilityHeadupMode mode, bool immediate = false)
@@ -132,6 +164,28 @@ public class ResourceHeadupView : MonoBehaviour, IPointerEnterHandler, IPointerE
         _questSequence = DOTween.Sequence();
         _questSequence.Join(_questPanelRect.DOAnchorPos(targetQuestPos, _transitionDuration).SetEase(_transitionEase));
         _questSequence.Join(_questCanvasGroup.DOFade(targetQuestAlpha, _transitionDuration).SetEase(_transitionEase));
+    }
+
+    public void TransitionStatusTo(UIVisibilityHeadupMode mode, bool immediate = false)
+    {
+        if (_statusPanelRect == null || _statusCanvasGroup == null) return;
+
+        _statusSequence?.Kill();
+
+        bool isStandard = mode == UIVisibilityHeadupMode.Standard;
+
+        Vector2 targetStatusPos = isStandard ? _statusStandardPos : _statusSubtlePos;
+        float targetStatusAlpha = isStandard ? 1f : 0.2f;
+
+        if (immediate)
+        {
+            _statusPanelRect.anchoredPosition = targetStatusPos;
+            _statusCanvasGroup.alpha = targetStatusAlpha;
+            return;
+        }
+        _statusSequence = DOTween.Sequence();
+        _statusSequence.Join(_statusPanelRect.DOAnchorPos(targetStatusPos, _transitionDuration).SetEase(_transitionEase));
+        _statusSequence.Join(_statusCanvasGroup.DOFade(targetStatusAlpha, _transitionDuration).SetEase(_transitionEase));
     }
     #endregion
 }

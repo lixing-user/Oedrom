@@ -33,7 +33,12 @@ public class BoardInputHandler : IBoardInputHandler, ITickable
 
     public bool IsBoardInputEnabled => _flowEnabled && !IsTutorialLocked;
 
-    public void SetBoardInputEnabled(bool enabled) => _flowEnabled = enabled;
+    public void SetBoardInputEnabled(bool enabled)
+    {
+        if (_flowEnabled == enabled) return;
+        _flowEnabled = enabled;
+        if (!enabled) _service.ClearHover();
+    }
 
 
     public BoardInputHandler(
@@ -67,7 +72,6 @@ public class BoardInputHandler : IBoardInputHandler, ITickable
 
         if (!IsBoardInputEnabled) return;
 
-        DrawDebugRay();
         InputData inputData = CollectInputData();
         _service.ProcessInput(inputData);
     }
@@ -103,14 +107,6 @@ public class BoardInputHandler : IBoardInputHandler, ITickable
         string hitLayerName = hitLayerId >= 0 ? LayerMask.LayerToName(hitLayerId) : "";
         bool isHitOnBoard = hitLayerName != "Standby";
 
-        if (hasHit)
-        {
-            //Debug.Log($"Hit Point: { finalHit.point}, Hit Layer: {LayerMask.LayerToName(finalHit.collider.gameObject.layer)}");
-        }
-        if (hitPieceView != null) {
-            //Debug.Log($"Hit Piece ID: {hitPieceView.GetModelId()}");
-        }
-
         return new InputData
         {
             Source = InputSource.Board3D,
@@ -129,31 +125,6 @@ public class BoardInputHandler : IBoardInputHandler, ITickable
             IsEscapePressed = Input.GetKeyDown(KeyCode.Escape),
         };
     }
-
-
-    #region 手動測試（完成後刪除）
-    private void DrawDebugRay()
-    {
-        if (!Application.isPlaying) return;
-
-        Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-
-        // 繪製射線（黃色）
-        Debug.DrawRay(ray.origin, ray.direction * 100f, Color.yellow);
-
-        // 如果擊中物體，繪製紅色球體位置
-        if (Physics.Raycast(ray, out RaycastHit hit, Mathf.Infinity, _raycastLayers))
-        {
-            // Debug 沒有 DrawSphere，改用三軸交叉線表示擊中點
-            Debug.DrawRay(hit.point, Vector3.up * 0.15f, Color.red);
-            Debug.DrawRay(hit.point, Vector3.down * 0.15f, Color.red);
-            Debug.DrawRay(hit.point, Vector3.left * 0.15f, Color.red);
-            Debug.DrawRay(hit.point, Vector3.right * 0.15f, Color.red);
-            Debug.DrawRay(hit.point, Vector3.forward * 0.15f, Color.red);
-            Debug.DrawRay(hit.point, Vector3.back * 0.15f, Color.red);
-        }
-    }
-    #endregion
 }
 
 public interface IBoardInputHandler

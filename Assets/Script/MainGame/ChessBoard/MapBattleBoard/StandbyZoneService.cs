@@ -16,11 +16,8 @@ public class StandbyZoneService : IInitializable, IDisposable
     [Inject] private readonly SignalBus _signalBus;
     [Inject] private readonly IStandbyZone _standbyZone;
     [Inject] private readonly StandbyZoneView _view;
-    [Inject] private readonly IPieceViewRegistry _viewRegistry;
 
     [Inject] private readonly StandbyLayoutCalculator _calculator;
-    [Inject] private readonly IBoardTileGenerator _tileGenerator;
-    [Inject] private readonly ITerrainHeightSampler _heightSampler;
 
     #region Initialization & Disposal
     public void Initialize()
@@ -84,19 +81,7 @@ public class StandbyZoneService : IInitializable, IDisposable
 
     private void OnPieceRestored(PieceRestoredSignal signal)
     {
-        // 1. 由 Service 負責計算棋盤上的目標世界座標
-        Vector3 tileCenter = _tileGenerator.GetTileCenter(signal.Position.X, signal.Position.Y);
-        float terrainHeight = _heightSampler.GetTerrainHeightAt(signal.Position.X, signal.Position.Y);
-        Vector3 boardWorldPos = new Vector3(tileCenter.x, terrainHeight, tileCenter.z);
-
-        // 2. 指揮 View 執行「飛回棋盤」的動畫
-        _view.AnimatePieceToBoard(signal.PieceId, boardWorldPos, () =>
-        {
-            var view = _viewRegistry.GetView(signal.PieceId);
-            view?.SyncLogicalPosition();
-        });
-
-        // 棋子離開待命區，傳入 null 讓剩餘棋子平滑補位
+        // 飛回棋盤的動畫由 PieceVisualPresenter 負責，這裡只讓剩餘棋子補位
         RefreshLayout(signal.Team, StandbySource.Spawned, null);
     }
 

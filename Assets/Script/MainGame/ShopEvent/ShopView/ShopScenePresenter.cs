@@ -24,6 +24,7 @@ public class ShopScenePresenter : MonoBehaviour
     private Shop3DView _view3D;
     private ShopCameraControler _cameraView; 
     private int _currentSectionIndex = 0;
+    private const int SectionCount = 3;
     private bool _isBound;
 
     private CardID _pendingLootCardId = CardID.Empty;
@@ -60,7 +61,7 @@ public class ShopScenePresenter : MonoBehaviour
         _view.HideSellRequestButton();  
         _view.HideRepairRequestButton();
         HandleCloseAllPanel(); // 確保一開始所有面板都是關閉的
-        _view.SetCurrentSection(GetSectionTitle((ShopSection)_currentSectionIndex));
+        RefreshSectionTexts();
     }
     void OnDestroy()
     {
@@ -89,6 +90,7 @@ public class ShopScenePresenter : MonoBehaviour
         _signalBus.Subscribe<RequestLootBattleSignal>(OnLootConfirmRequested);
         _signalBus.Subscribe<RequestAddSellItemSignal>(OnAddSellItemRequested);
         _signalBus.Subscribe<RequestAddRepairItemSignal>(OnAddRepairItemRequested);
+        _signalBus.Subscribe<ShopCardDragSignal>(OnCardDragChanged);
     }
     private void UnbindViewEvent()
     {
@@ -112,6 +114,7 @@ public class ShopScenePresenter : MonoBehaviour
         _signalBus.TryUnsubscribe<RequestLootBattleSignal>(OnLootConfirmRequested);
         _signalBus.TryUnsubscribe<RequestAddSellItemSignal>(OnAddSellItemRequested);
         _signalBus.TryUnsubscribe<RequestAddRepairItemSignal>(OnAddRepairItemRequested);
+        _signalBus.TryUnsubscribe<ShopCardDragSignal>(OnCardDragChanged);
     }
 
 
@@ -312,14 +315,24 @@ public class ShopScenePresenter : MonoBehaviour
     private void ChangeSection(int direction)
     {
         // 循環演算法： (當前 + 位移 + 總數) % 總數
-        _currentSectionIndex = (_currentSectionIndex + direction + 3) % 3;
+        _currentSectionIndex = (_currentSectionIndex + direction + SectionCount) % SectionCount;
         ShopSection targetSection = (ShopSection)_currentSectionIndex;
 
         SuspendSectionUI();
-        _view.SetCurrentSection(GetSectionTitle(targetSection));
+        RefreshSectionTexts();
         _cameraView.MoveToSection(targetSection);
 
         Debug.Log($"目前商店區域：{targetSection}");
+    }
+
+    private void RefreshSectionTexts()
+    {
+        ShopSection current = (ShopSection)_currentSectionIndex;
+        ShopSection left = (ShopSection)((_currentSectionIndex - 1 + SectionCount) % SectionCount);
+        ShopSection right = (ShopSection)((_currentSectionIndex + 1) % SectionCount);
+
+        _view.SetCurrentSection(GetSectionTitle(current));
+        _view.SetSectionChangeTexts(GetSectionTitle(left), GetSectionTitle(right));
     }
 
     private void HandleSectionChangeLeft()
@@ -398,6 +411,16 @@ public class ShopScenePresenter : MonoBehaviour
             TargetState = GameSessionState.MainGame
         });
         //_signalBus.Fire(new SceneReactivatedSignal("Shop"));
+    }
+    #endregion
+
+    #region 高光顯示放置區域
+    private void OnCardDragChanged(ShopCardDragSignal s)
+    {
+        if (!s.IsDragging) { _view3D.HideDropZones(); return; }
+
+        _view3D.ShowDropZones(battleAvailable: !_shopService.IsShopLooted());  // 業務判斷留在 Presenter
+        _view3D.SetHoveredZone(s.HoveredZone);
     }
     #endregion
 

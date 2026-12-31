@@ -14,23 +14,29 @@ public class ChessboardTInstaller : MonoInstaller
 
     [Header("地形視覺設定檔")]
     [SerializeField] private TerrainVisualConfig _terrainVisualConfig;
+    [Header("盤面打擊回饋")]
+    [SerializeField] private BoardImpactProfile _impactProfile;
 
     public override void InstallBindings()
     {
         Container.BindInstance(BoardContextId.MainGameField).AsSingle();
+
+        if (_impactProfile != null)
+        {
+            Container.BindInstance(_impactProfile).AsSingle();
+            Container.BindInterfacesTo<BoardImpactPresenter>().AsSingle().NonLazy();
+        }
 
         Container.BindInterfacesAndSelfTo<ChessBoardTFacade>().
             FromComponentInHierarchy().
             AsSingle();
 
         #region AI System
-        Container.Bind<FairyStockfishManager>()
-           .AsSingle()
-           .WithArguments("SandboxChess") // 場景專屬 variant
-           .NonLazy();
+        Container.Bind<IAIService>()
+                    .To<MGFTerrainAIService>()
+                    .AsSingle()
+                    .WithArguments(2, true); // moveRadius = 2 (5×5 視窗), excludeKing = true
 
-        Container.Bind<IAIService>().To<AIService>().AsSingle();
-        Container.Bind<IFallbackAIService>().To<MGFFallbackAI>().AsSingle();
         Container.Bind<IBoardStateSnapshot>().To<BoardStateSnapshotProvider>().AsSingle();
         Container.Bind<FENAdapter>().AsSingle();
         #endregion
@@ -180,10 +186,13 @@ public class ChessboardTInstaller : MonoInstaller
 
         //Piece Visualize
         Container.BindInterfacesAndSelfTo<BoardVisualizer>().AsSingle();
-        Container.Bind<IPiecePreviewVisualizerService>().To<PiecePreviewVisualizerService>()
-            .FromComponentInHierarchy()
-            .AsSingle()
-            .NonLazy();
+
+        Container.Bind<IPiecePreviewView>()
+        .To<PiecePreviewView>()
+        .FromComponentInHierarchy()
+        .AsSingle();
+
+        Container.BindInterfacesTo<PiecePreviewVisualizerService>().AsSingle();
 
         Container.Bind<IArrowVisualizerPresenter>().To<ArrowVisualizerPresenter>()
             .FromComponentInHierarchy()
@@ -195,6 +204,8 @@ public class ChessboardTInstaller : MonoInstaller
             .AsSingle();
 
         Container.BindInterfacesAndSelfTo<PieceVisualPresenter>().AsSingle().NonLazy();
+        Container.BindInterfacesTo<PieceHoverPresenter>().AsSingle().NonLazy();
+        Container.BindInterfacesTo<PieceHeldPresenter>().AsSingle().NonLazy();
         Container.BindInterfacesAndSelfTo<PieceBattleStagingPresenter>().AsSingle().NonLazy();
         Container.Bind<PieceMoveAnimCalculator>().AsSingle();
 

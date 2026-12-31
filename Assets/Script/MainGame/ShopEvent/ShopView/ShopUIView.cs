@@ -35,6 +35,8 @@ public class ShopUIView : MonoBehaviour
     [Header("SectionChangeButton")]
     [SerializeField] private ButtonView LChangeSectionButton;
     [SerializeField] private ButtonView RChangeSectionButton;
+    [SerializeField] private TextMeshProUGUI LChangeSectionText;
+    [SerializeField] private TextMeshProUGUI RChangeSectionText;
 
     [Header("Loot")]
     [SerializeField] private PanelView LootConfirmPanel;
@@ -112,6 +114,11 @@ public class ShopUIView : MonoBehaviour
     public void SetCurrentSection(string title)
     {
         if (CurrentSectionText != null) CurrentSectionText.text = title;
+    }
+    public void SetSectionChangeTexts(string leftTitle, string rightTitle)
+    {
+        if (LChangeSectionText != null) LChangeSectionText.text = leftTitle;
+        if (RChangeSectionText != null) RChangeSectionText.text = rightTitle;
     }
 
     #region Buy & Loot

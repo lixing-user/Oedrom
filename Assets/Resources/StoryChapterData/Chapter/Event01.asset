@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StoryChapterConfig
   chapterId: Event_Script_01
   chapterName: Event01
-  dialogueFile: {fileID: 4900000, guid: 2c20e56274fd66d4db1113d88c71123c, type: 3}
+  dialogueFile: {fileID: 4900000, guid: 3129c9555edb37940b0d82485d1db1ff, type: 3}
   initialBackground: BG_Forrest
   backgroundSprite:
   - backgroundName: BG_Forrest
@@ -26,5 +26,8 @@ MonoBehaviour:
   cgSprites:
   - cgName: CG_Dark
     sprite: {fileID: -1371611340, guid: 785d25007f59cd4408b3cf01eb208ca6, type: 3}
+  initialBgm: 
+  bgmClips: []
+  sfxClips: []
   phaseSequence: 01000000
   nextChapter: {fileID: 11400000, guid: 997064c913866cd4d9b0be7e8e0b8bc0, type: 2}

@@ -19,11 +19,31 @@ public class ChessboardNInstaller : MonoInstaller
        .WithArguments("my6x6chess") // 場景專屬 variant
        .NonLazy();
 
-        Container.Bind<IAIService>().To<AIService>().AsSingle();
-        Container.Bind<IFallbackAIService>().To<FallbackTacticalAI>().AsSingle();
+        // 低中強度 + 啟用 TargetPiece 哨兵 + (none) 走後備
+        Container.BindInstance(AIServiceConfig.NormalBattle).AsSingle();
+
+        // Stockfish 主體只綁自身，由 AIServiceRouter 內部持有
+        Container.Bind<AIService>().AsSingle();
+
+        // 共用同一份單例給 Router / Fallback / TacticalSentinel（刻意排除 IAIService 避免衝突）
+        Container.Bind(
+                typeof(PriorityTacticalAI),
+                typeof(IFallbackAIService),
+                typeof(ITacticalAdvisorService))
+            .To<PriorityTacticalAI>()
+            .AsSingle()
+            .WithArguments(false); // excludeKingFromMoves = false
+
+        // 對外唯一的 IAIService 入口（6x6 盤面可設第 7 回合後切入純戰術追擊）
+        Container.Bind<IAIService>()
+            .To<AIServiceRouter>()
+            .AsSingle()
+            .WithArguments(7);
 
         Container.Bind<IBoardStateSnapshot>().To<BoardStateSnapshotProvider>().AsSingle();
         Container.Bind<FENAdapter>().AsSingle();
+
+        Container.Bind<ITargetPieceService>().To<TargetPieceService>().AsSingle();
         #endregion
 
         #region Board Domain Service

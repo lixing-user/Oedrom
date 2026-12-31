@@ -11,18 +11,20 @@ public class DialogueBoxPresenter : MonoBehaviour
     void Awake()
     {
         _view = GetComponent<DialogueBoxView>();
+        _view.Hide();
+
+        _view.OnConfirmRequested += OnConfirmRequested;
+        _manager.OnLineChanged += OnLineChanged;
+        _manager.OnDialogueCompleted += OnDialogueCompleted;
     }
 
     void Start()
     {
-        // 輸入事件：View → Presenter → Manager
-        _view.OnConfirmRequested += OnConfirmRequested;
-
-        // 狀態事件：Manager → Presenter → View
-        _manager.OnLineChanged += OnLineChanged;
-        _manager.OnDialogueCompleted += OnDialogueCompleted;
-
-        _view.Hide();
+        // 若在 Presenter 初始化前就已經有人呼叫 Load()，這裡補刷新一次畫面
+        if (_manager.CurrentState == DialogueBoxState.Playing)
+        {
+            OnLineChanged(0);
+        }
     }
 
     void OnDestroy()

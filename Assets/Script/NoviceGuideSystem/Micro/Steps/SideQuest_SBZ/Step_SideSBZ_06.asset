@@ -13,12 +13,13 @@ MonoBehaviour:
   m_Name: Step_SideSBZ_06
   m_EditorClassIdentifier: Assembly-CSharp::TutorialStep
   stepId: Step_SideSBZ_06Conv
-  objective: "\u6307\u793A\u73A9\u5BB6\u9078\u64C7\u6230\u9B25\u7D50\u675F\u5F8C\u7684standbyzone\u4FD8\u865C\u68CB\u5B50"
+  objective: "\u5F85\u547D\u5340\u7684\u5176\u4ED6\u898F\u5247"
   _actionsOnStart:
-  - {fileID: 11400000, guid: ab5173d711bda2640aad9ae0fc1566dd, type: 2}
+  - {fileID: 11400000, guid: 52028b83ad5ea6043b765a2fa00011ae, type: 2}
   _completionConditions:
   - {fileID: 11400000, guid: a9c2ae3057457d84f9a1e6bd73de7773, type: 2}
+  - {fileID: 11400000, guid: 05a4c70eb7f5d9c4885c591cbdf6968e, type: 2}
+  - {fileID: 11400000, guid: 5a524c67fdc66a64b8398a7429fcbe33, type: 2}
   _failureConditions: []
-  _actionsOnCompletion:
-  - {fileID: 11400000, guid: 34b272cf684f32842ab1067c5ed74925, type: 2}
+  _actionsOnCompletion: []
   _actionsOnFailure: []

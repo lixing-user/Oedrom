@@ -1,11 +1,12 @@
 using DG.Tweening;
+using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 
-public class GameFlowView : MonoBehaviour
+public class GameFlowView : MonoBehaviour, IFlowBannerEvents
 {
     #region Properties
     [Header("Flow State Display")]
@@ -25,6 +26,7 @@ public class GameFlowView : MonoBehaviour
     [SerializeField] private SlidePopup _phasePopup;
 
 
+    public event Action<FlowTransitionType> OnBannerPlayed;
     private readonly Queue<string> _turnQueue = new Queue<string>();
     private string _pendingPhaseMessage;
     #endregion
@@ -69,9 +71,6 @@ public class GameFlowView : MonoBehaviour
         if (_phaseStateText != null)
         {
             _phaseStateText.text = displayText;
-
-            // 動畫：文字滑入
-            //_phaseStateText.transform.DOLocalMoveX(0, 0.3f).SetEase(Ease.OutBack);
         }
     }
 
@@ -103,7 +102,7 @@ public class GameFlowView : MonoBehaviour
             return;
         }
 
-        _phasePopup.Play(message);   // 播放中再呼叫會直接取代，符合「只留最新」
+        PlayPhaseBanner(message);   // 播放中再呼叫會直接取代，符合「只留最新」
     }
 
     /// <summary>
@@ -127,6 +126,7 @@ public class GameFlowView : MonoBehaviour
             return;
         }
 
+        OnBannerPlayed?.Invoke(FlowTransitionType.TurnChange);
         _turnPopup.Play(_turnQueue.Dequeue(), PlayNextTurn);
     }
 
@@ -136,6 +136,12 @@ public class GameFlowView : MonoBehaviour
 
         string message = _pendingPhaseMessage;
         _pendingPhaseMessage = null;
+        PlayPhaseBanner(message);
+    }
+
+    private void PlayPhaseBanner(string message)
+    {
+        OnBannerPlayed?.Invoke(FlowTransitionType.PhaseChange);
         _phasePopup.Play(message);
     }
     #endregion

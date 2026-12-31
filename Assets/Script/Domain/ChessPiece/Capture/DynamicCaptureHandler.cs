@@ -24,14 +24,10 @@ public class DynamicCaptureHandler : ICaptureHandler
     {
         bool isLocked = _overrideService.IsFeatureLocked(FeatureName_StandbyZone);
 
-        // 根據解鎖狀態，決定使用哪一套規則
-        if (!isLocked)
-        {
+        // 根據解鎖狀態、黑棋被吃（由玩家收走）才走將棋規則
+        if (!isLocked && capturedPiece.Team == Team.Black)
             return _shogiHandler.HandleCapture(capturedPiece, capturer, position);
-        }
-        else
-        {
-            return _removalHandler.HandleCapture(capturedPiece, capturer, position);
-        }
+
+        return _removalHandler.HandleCapture(capturedPiece, capturer, position);
     }
 }

@@ -3,6 +3,9 @@ using System.Linq;
 using UnityEngine;
 using Zenject;
 
+public enum ShopDropZone { None, Battle, Sell, Repair }
+
+
 public class ShopInputService : ICardInputService
 {
     [Inject] private SignalBus _signalBus;
@@ -18,6 +21,13 @@ public class ShopInputService : ICardInputService
 
     public CardState CurrentState => _currentState;
 
+    private ShopDropZone _hoverZone = ShopDropZone.None;
+    private readonly int _battleLayer = LayerMask.NameToLayer("BattleTriggerArea");
+    private readonly int _sellLayer = LayerMask.NameToLayer("SellTriggerArea");
+    private readonly int _repairLayer = LayerMask.NameToLayer("RepairTriggerArea");
+
+    public event System.Action<CardID> OnCardPicked;
+
 
     public void ProcessInput(InputData inputData)
     {
@@ -31,12 +41,6 @@ public class ShopInputService : ICardInputService
             }
         }
 
-        //if (inputData.Source == InputSource.CardUI || inputData.IsMouseDown || inputData.IsMouseUp)
-        //{
-        //    Debug.Log($"<color=#00FFFF>[ShopInputService 接收資料]</color> 來源:{inputData.Source} | " +
-        //              $"當前狀態:{_currentState} | 按下:{inputData.IsMouseDown} | " +
-        //              $"拖曳:{inputData.IsDragging} | 卡牌ID:{inputData.HitCard}");
-        //}
         switch (_currentState)
         {
             case CardState.Idle:
@@ -82,6 +86,8 @@ public class ShopInputService : ICardInputService
 
     private void HandleHoverState(InputData inputData)
     {
+        if (inputData.IsMouseUp) { TransitionToIdle(); return; }
+
         float timePressedDown = Time.time - _pointerDownTime;
 
         if (inputData.IsDragging)
@@ -107,12 +113,30 @@ public class ShopInputService : ICardInputService
         if (inputData.IsDragging)
         {
             _visualizer.UpdateDragPosition(inputData.MouseWorldPosition);
+            UpdateHoverZone(inputData);
         }
         else if (inputData.IsMouseUp)
         {
             AttemptActionAndTransition(inputData);
         }
     }
+
+    private void UpdateHoverZone(InputData d)
+    {
+        var zone = ShopDropZone.None;
+        if (d.HasHit)
+        {
+            if (d.HitLayer == _battleLayer) zone = ShopDropZone.Battle;
+            else if (d.HitLayer == _sellLayer) zone = ShopDropZone.Sell;
+            else if (d.HitLayer == _repairLayer) zone = ShopDropZone.Repair;
+        }
+        if (zone == _hoverZone) return;
+        _hoverZone = zone;
+        FireDragSignal(true);
+    }
+
+    private void FireDragSignal(bool dragging) =>
+        _signalBus.Fire(new ShopCardDragSignal { IsDragging = dragging, HoveredZone = _hoverZone });
     #endregion
 
     #region 狀態切換與結果執行
@@ -167,6 +191,7 @@ public class ShopInputService : ICardInputService
                 inputData.MouseWorldPosition,
                 card.Team
             );
+            FireDragSignal(true);
         }
         else
         {
@@ -177,12 +202,13 @@ public class ShopInputService : ICardInputService
 
     private void TransitionToIdle()
     {
+        bool wasDragging = _currentState == CardState.Dragging;
         _currentState = CardState.Idle;
         _selectedCardId = CardID.Empty;
         _pointerDownTime = 0f;
-
-        // 銷毀 3D 預覽物件
         _visualizer.DestroyDragInstance();
+
+        if (wasDragging) { _hoverZone = ShopDropZone.None; FireDragSignal(false); }
     }
     #endregion
 }
@@ -208,5 +234,11 @@ public class RequestAddRepairItemSignal
 public class ShopItemClickedSignal
 {
     public string ItemId;
+}
+
+public class ShopCardDragSignal
+{
+    public bool IsDragging;
+    public ShopDropZone HoveredZone;
 }
 #endregion

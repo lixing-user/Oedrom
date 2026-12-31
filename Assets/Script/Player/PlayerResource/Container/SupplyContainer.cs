@@ -13,7 +13,7 @@ public class SupplyContainer : ResourceContainerBase
 
     protected override VariableType ResourceType => VariableType.supply;
     protected override float MaxValue => _resourceManager.GetMaxValue(ResourceType);
-    protected override bool UseSegmentedShader => false;      // 不使用分格材質
+    protected override bool UseSegmentedShader => true;      
     protected override float QuantizeFill(float pct) => pct;  // 連續填充
 
     protected override void Awake()

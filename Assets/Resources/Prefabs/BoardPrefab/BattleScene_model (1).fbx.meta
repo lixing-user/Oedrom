@@ -23,7 +23,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: BattleScene_Pottery
-    second: {fileID: 2100000, guid: 0817826e6a2ae724e8f5f18fc7f3081f, type: 2}
+    second: {fileID: 2100000, guid: b0812fefb8d28374d9315924b76a7c11, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -33,12 +33,12 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: BattleScene_Wooden01
-    second: {fileID: 2100000, guid: 0cad4a4f01c5b45468cf548d95cf5144, type: 2}
+    second: {fileID: 2100000, guid: 69ae2b551091d0b44b0f4e4b4f434b4e, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: BattleScene_Wooden02
-    second: {fileID: 2100000, guid: 122045e677497cb41b49fc7e7d4bed6d, type: 2}
+    second: {fileID: 2100000, guid: 8484814a882a45f489ac849000571f36, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

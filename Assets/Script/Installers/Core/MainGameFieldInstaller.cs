@@ -5,9 +5,6 @@ using Zenject;
 //綁定UI、隨機事件、資源容器等輔助玩法
 public class MainGameFieldInstaller : MonoInstaller
 {
-    [Header("遊戲設定參數")]
-    [SerializeField] private BoardAudioProfile _audioProfile;
-
     public override void InstallBindings()
     {
         #region Game Flow 
@@ -29,12 +26,24 @@ public class MainGameFieldInstaller : MonoInstaller
 
         Container.Bind<IVictoryCheckService>().To<VictoryCheckService>().AsSingle();
         Container.Bind<ITargetPieceTracker>().To<TargetFlagTrackService>().AsSingle();
+
+        // 閒置提示器
+        Container.BindInterfacesTo<MGFHintPhaseProvider>().AsSingle();
+        Container.BindInterfacesTo<MGFRouteHintService>().AsSingle();
+        Container.BindInterfacesTo<HintIdleTrigger>().AsSingle();
+
+        // 若 MGF 批次預覽沒用到 IArrowVisualizerService，傳 true 用 3D 拋物線箭頭；
+        // 若有共用並擔心 ClearArrows 誤清，改成 false 走貼地路徑線。
+        Container.BindInterfacesTo<MoveHintPresenter>()
+            .AsSingle()
+            .WithArguments(true)
+            .NonLazy();
         #endregion
 
         #region Game System
-        // Audio System
-        Container.BindInstance(_audioProfile);
-        Container.BindInterfacesAndSelfTo<BoardAudioPresenter>().AsSingle().NonLazy();
+        // Light System
+        Container.Bind<IMGFPhaseLightingView>().To<MGFPhaseLightingView>().FromComponentInHierarchy().AsSingle();
+        Container.BindInterfacesAndSelfTo<MGFPhaseLightingDirector>().AsSingle();
         #endregion
 
         #region Camera Control
@@ -48,9 +57,7 @@ public class MainGameFieldInstaller : MonoInstaller
         Container.Bind<OptionPanelHandler>().FromComponentInHierarchy().AsSingle();
         Container.Bind<SettingButtonView>().FromComponentInHierarchy().AsSingle();
 
-        //Container.Bind<IPieceInfoView>().To<PieceInfoView>().FromComponentInHierarchy().AsSingle();
-        //Container.Bind<PieceInfoPresenter>().FromComponentInHierarchy().AsSingle();
-
+        Container.Bind<IFlowBannerEvents>().To<GameFlowView>().FromComponentInHierarchy().AsSingle();
         Container.Bind<GameFlowPresenter>().FromComponentInHierarchy().AsSingle();
 
         Container.BindInterfacesAndSelfTo<QuestTrackerView>().FromComponentInHierarchy().AsSingle();
@@ -63,6 +70,8 @@ public class MainGameFieldInstaller : MonoInstaller
         BindResourceContainer<SupplyContainer>("SupplyContainer");
         BindResourceContainer<MoraleContainer>("MoraleContainer");
         BindResourceContainer<PopularityContainer>("PopularityContainer");
+
+        Container.Bind<HoverTooltipView>().FromComponentInHierarchy().AsSingle();
         #endregion
 
         #region Signal Bindings
@@ -74,6 +83,9 @@ public class MainGameFieldInstaller : MonoInstaller
         Container.DeclareSignal<PhaseEndRequestedSignal>().OptionalSubscriber();
         Container.DeclareSignal<ResolutionTriggeredSignal>().OptionalSubscriber();
 
+        Container.DeclareSignal<ShowMoveHintSignal>().OptionalSubscriber();
+        Container.DeclareSignal<HideMoveHintSignal>().OptionalSubscriber();
+
         // Piece Signal
         Container.DeclareSignal<PreviewMoveSignal>().OptionalSubscriber();
         Container.DeclareSignal<PiecesSwappedSignal>().OptionalSubscriber();
@@ -81,7 +93,7 @@ public class MainGameFieldInstaller : MonoInstaller
         Container.DeclareSignal<MovesConfirmedSignal>().OptionalSubscriber();
         Container.DeclareSignal<MoveModeChangedSignal>().OptionalSubscriber();
 
-        // Signal
+        // Visualizing Signal
         Container.DeclareSignal<CameraOpeningFinishedSignal>().OptionalSubscriber();
         Container.DeclareSignal<CameraModeChangedSignal>().OptionalSubscriber();
         Container.DeclareSignal<EnemyVisualMoveCompletedSignal>().OptionalSubscriber();

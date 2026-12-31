@@ -12,6 +12,7 @@ public class PlayerTurnStateS : IGameFlowState
 
     private IGameBoard _gameBoard;
     private BattleContextHolder _battleContext;
+    private INormalBattleUndoService _undoService;
 
     private IFlowFacade _flowFacade;
     private bool _isPlayerActionComplete = false;
@@ -32,6 +33,7 @@ public class PlayerTurnStateS : IGameFlowState
         _moveModeService = _container.Resolve<IMoveModeService>();
         _gameBoard = _container.Resolve<IGameBoard>();
         _battleContext = _container.Resolve<BattleContextHolder>();
+        _undoService = _container.Resolve<INormalBattleUndoService>();
 
         Debug.Log("[簡化回合] 玩家回合開始");
 
@@ -42,6 +44,8 @@ public class PlayerTurnStateS : IGameFlowState
         _signalBus.Subscribe<PieceRestoredSignal>(OnPieceRestored);
 
         _flowFacade.EnableAllInput();    // 允許所有操作
+
+        _undoService?.OnPlayerTurnEntered();
 
         UnlockBattlePieces();
     }
@@ -67,10 +71,11 @@ public class PlayerTurnStateS : IGameFlowState
 
     public void OnExit(GameFlowStateMachine machine)
     {
-        _isPlayerActionComplete = false;
+        _undoService?.OnPlayerTurnExited();
         _signalBus.Unsubscribe<PieceMovedSignal>(OnPieceMoved);
         _signalBus.Unsubscribe<PieceSpawnedSignal>(OnCardPlaced);
         _signalBus.Unsubscribe<PieceRestoredSignal>(OnPieceRestored);
+        _isPlayerActionComplete = false;
     }
 
     private void UnlockBattlePieces()

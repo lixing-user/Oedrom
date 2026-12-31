@@ -1,12 +1,14 @@
 using System;
+using System.Collections;
 using UnityEngine;
 using Zenject;
 
-public class BoardGPresenter : MonoBehaviour
+public class BoardGPresenter : MonoBehaviour, IBattleEndStep
 {
-    [Inject] private ITutorialOverrideService _overrideService;
-    [Inject] private SignalBus _signalBus;
+    [Inject] private BattleEndSequencer _sequencer;
+
     private IBoardGView _view;
+
 
     #region 初始化
     void Start()
@@ -14,51 +16,60 @@ public class BoardGPresenter : MonoBehaviour
         _view = GetComponent<IBoardGView>();
 
         BindViewEvents();
-        _signalBus.Subscribe<ShowGameEndUISignal>(OnBattleEnded);
+        _sequencer.Register(this);
     }
     void OnDestroy()
     {
+        _sequencer.Unregister(this);
         _view.HideEndScreens();
         UnbindViewEvents();
-        _signalBus.Unsubscribe<ShowGameEndUISignal>(OnBattleEnded);
     }
 
     private void BindViewEvents()
     {
         _view.OnCloseResultConfirmed += OnCloseResultButtonClicked;
-
         _view.OnBackClicked += OnBackClicked;
     }
     private void UnbindViewEvents()
     {
         _view.OnCloseResultConfirmed -= OnCloseResultButtonClicked;
-
         _view.OnBackClicked -= OnBackClicked;
     }
     #endregion
 
-    #region 效果實作
-    private void OnBattleEnded(ShowGameEndUISignal signal)
-    {
-        if (_overrideService.IsFeatureLocked("GameOverUI"))
-        {
-            Debug.Log("[Presenter] 結算畫面被鎖定，靜默等待教學系統處理...");
-            return;
-        }
+    #region IBattleEndStep
+    public int Order => BattleEndOrder.Result;
+    public TransitionSlot? Slot => TransitionSlot.BeforeResult;
 
+    // 勝利與失敗都要顯示結算畫面。教學鎖定已由 Gatekeeper 處理，這裡不再檢查
+    public bool ShouldShow(BattleEndContext ctx) => true;
+
+    public void Show(BattleEndContext ctx)
+    {
         _view.ShowEndBattleUI();
 
-        Debug.Log($"Winner Team :" + signal.WinnerTeam);
-        if (signal.WinnerTeam == Team.White)
+        Debug.Log($"Winner Team : {ctx.Winner}");
+        if (ctx.Winner == Team.White)
             ShowVictoryScreen();
         else
             ShowDefeatScreen();
     }
 
+    public IEnumerator OnRevealed() { yield break; }
+
+    public void Hide()
+    {
+        _view.HideEndBattleUI();
+        _view.HideEndScreens();
+    }
+
+    public void ForceClose() => Hide();
+    #endregion
+
+    #region 效果實作
     private void OnCloseResultButtonClicked()
     {
-        // _signalBus發送信號，通知rewardpanel開始運行
-        _view.HideEndBattleUI();
+        _sequencer.RequestClose(this);
     }
 
     private void OnBackClicked()

@@ -14,7 +14,7 @@ public class RewardCardSlot : MonoBehaviour
     public event Action<PieceID, bool> OnToggleChanged;
     private bool _isSelected = false;
     private PieceID _currentId;
-
+    public bool IsSelected => _isSelected;
 
     // Presenter 會呼叫這個方法來填入資料
     public void Setup(RewardUIData data)
@@ -41,6 +41,11 @@ public class RewardCardSlot : MonoBehaviour
         _isSelected = isOn; // 切換狀態
         selectionOverlay.SetActive(_isSelected);
         OnToggleChanged?.Invoke(_currentId, _isSelected);
+    }
+
+    public void SetInteractable(bool interactable)
+    {
+        if (toggle != null) toggle.interactable = interactable;
     }
 
     public void Show() => gameObject.SetActive(true);

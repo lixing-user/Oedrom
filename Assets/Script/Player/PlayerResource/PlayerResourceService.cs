@@ -216,6 +216,29 @@ public class PlayerResourceService : IResourceManager, IInitializable
         DispatchDomainEvents();
         Debug.Log($"[ResourceService] 軍心下降: {amount}");
     }
+
+    public bool CanAffordMorale(float amount)
+    {
+        return amount >= 0f && _playerResource.Morale >= amount;
+    }
+
+    public bool TrySpendMorale(float amount)
+    {
+        if (amount <= 0f) return false;
+
+        bool success = _playerResource.TrySpendMorale(amount);
+        if (success)
+        {
+            DispatchDomainEvents();
+            Debug.Log($"[ResourceService] 消耗軍心: -{amount}，剩餘: {_playerResource.Morale}");
+        }
+        else
+        {
+            Debug.LogWarning($"[ResourceService] 軍心不足！需要 {amount}，當前 {_playerResource.Morale}");
+        }
+
+        return success;
+    }
     #endregion
 
     #region 民心業務
@@ -230,6 +253,29 @@ public class PlayerResourceService : IResourceManager, IInitializable
         _playerResource.AdjustPopularity(-amount);
         DispatchDomainEvents();
         Debug.Log($"[ResourceService] 民心下降: {amount}");
+    }
+
+    public bool CanAffordPopularity(float amount)
+    {
+        return amount >= 0f && _playerResource.Popularity >= amount;
+    }
+
+    public bool TrySpendPopularity(float amount)
+    {
+        if (amount <= 0f) return false;
+
+        bool success = _playerResource.TrySpendPopularity(amount);
+        if (success)
+        {
+            DispatchDomainEvents();
+            Debug.Log($"[ResourceService] 消耗民心: -{amount}，剩餘: {_playerResource.Popularity}");
+        }
+        else
+        {
+            Debug.LogWarning($"[ResourceService] 民心不足！需要 {amount}，當前 {_playerResource.Popularity}");
+        }
+
+        return success;
     }
     #endregion
 

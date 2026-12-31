@@ -55,37 +55,37 @@ public class MusicDirector : IInitializable, IDisposable
 
     private void Apply(GameSessionState state, BattleType battleType)
     {
-    //    // 戰鬥類型有指定曲子時優先使用
-    //    if (state == GameSessionState.Battle &&
-    //        _profile.TryGetBattleOverride(battleType, out MusicCue battleCue))
-    //    {
-    //        Debug.Log($"[MusicDirector] Battle({battleType}) -> 使用戰鬥類型專屬音樂");
-    //        battleCue.Play(_audio);
-    //        return;
-    //    }
+        // 戰鬥類型有指定曲子時優先使用
+        if (state == GameSessionState.Battle &&
+            _profile.TryGetBattleOverride(battleType, out MusicCue battleCue))
+        {
+            Debug.Log($"[MusicDirector] Battle({battleType}) -> 使用戰鬥類型專屬音樂");
+            battleCue.Play(_audio);
+            return;
+        }
 
-    //    // 沒列在設定檔的狀態 = Keep
-    //    if (!_profile.TryGetSession(state, out SessionMusicEntry entry))
-    //    {
-    //        Debug.Log($"[MusicDirector] {state} -> 未設定，維持目前音樂");
-    //        return;
-    //    }
+        // 沒列在設定檔的狀態 = Keep
+        if (!_profile.TryGetSession(state, out SessionMusicEntry entry))
+        {
+            Debug.Log($"[MusicDirector] {state} -> 未設定，維持目前音樂");
+            return;
+        }
 
-    //    Debug.Log($"[MusicDirector] {state} -> {entry.Behavior}");
+        Debug.Log($"[MusicDirector] {state} -> {entry.Behavior}");
 
-    //    switch (entry.Behavior)
-    //    {
-    //        case MusicBehavior.Play:
-    //            entry.Music.Play(_audio);
-    //            break;
+        switch (entry.Behavior)
+        {
+            case MusicBehavior.Play:
+                entry.Music.Play(_audio);
+                break;
 
-    //        case MusicBehavior.Stop:
-    //            entry.Music.Stop(_audio);
-    //            break;
+            case MusicBehavior.Stop:
+                entry.Music.Stop(_audio);
+                break;
 
-    //        case MusicBehavior.Keep:
-    //        default:
-    //            break;
-    //    }
+            case MusicBehavior.Keep:
+            default:
+                break;
+        }
     }
 }

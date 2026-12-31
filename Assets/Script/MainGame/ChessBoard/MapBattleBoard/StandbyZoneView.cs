@@ -80,7 +80,7 @@ public class StandbyZoneView : MonoBehaviour
         {
             view.transform.position = targetWorldPos;
             view.transform.localScale = Vector3.zero;
-            view.transform.DOScale(Vector3.one, 0.5f).SetEase(Ease.OutBack);
+            view.transform.DOScale(view.GetTargetScale(), 0.5f).SetEase(Ease.OutBack);
         }
     }
 

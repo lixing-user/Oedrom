@@ -3,7 +3,6 @@ using DG.Tweening;
 using UnityEngine;
 using Zenject;
 
-//[RequireComponent(typeof(PieceFacing))]
 public class PieceView : MonoBehaviour
 {
     #region 屬性
@@ -23,6 +22,12 @@ public class PieceView : MonoBehaviour
     [SerializeField] private Collider _heightReferenceCollider; // 留空則自動抓子物件的 Collider
     [SerializeField] private float _flagMargin = 0.3f;          // 旗幟離碰撞盒頂端的距離（棋子本地單位）
 
+    [Header("視覺容器（留空則自動抓第一個子物件）")]
+    [SerializeField] private Transform _visualRoot;
+
+    [Header("Hover 視覺")]
+    [SerializeField] private Color _hoverEmissionColor = new Color(0.35f, 0.32f, 0.25f, 1f);
+
     [Inject] private ChessPiece _model;
     [Inject] private BoardSettings _settings;
     [Inject(Id = "InitialPosition")] private Vector3 _initialPos;
@@ -33,6 +38,28 @@ public class PieceView : MonoBehaviour
     private bool _isTemporaryMaterial; // 是否使用暫時材質（例如待命區），不覆蓋隊伍材質
 
     private Vector3 _baseScale;
+    private Vector3 _visualBaseLocalPos;
+    private Quaternion _visualBaseLocalRot;
+    private Sequence _impactJoltSeq;
+
+    [Header("拿起視覺")]
+    [SerializeField] private float _liftHeight = 0.75f;    // 世界單位；太高時點模型上緣可能穿過根節點 Collider
+    [SerializeField] private float _liftScale = 1.1f;
+    [SerializeField] private float _liftDuration = 0.15f;
+    [SerializeField] private float _dropDuration = 0.12f;
+
+    [Header("待命區召回")]
+    [SerializeField] private float _returnRiseDuration = 0.3f;
+    [SerializeField] private float _returnHangDuration = 0.2f;
+    [SerializeField] private float _returnSlamDuration = 0.22f;
+
+    private Transform _liftRoot;   // _visualRoot 的父層，只給拿起／放下使用
+    private bool _isHeld;
+
+    public bool IsMoving { get; private set; }
+
+    private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+    private bool _isHovered;
     #endregion
 
     #region 初始化
@@ -63,6 +90,17 @@ public class PieceView : MonoBehaviour
             _currentReversed = _model.IsReversed;
             RefreshFacing();   // 讀檔、開局擺放：由 Model 決定底座方向
         }
+
+        if (_visualRoot == null && transform.childCount > 0)
+            _visualRoot = transform.GetChild(0);
+
+        if (_visualRoot != null)
+        {
+            _visualBaseLocalPos = _visualRoot.localPosition;
+            _visualBaseLocalRot = _visualRoot.localRotation;
+        }
+
+        CreateLiftRoot();
     }
 
     private void InitializeRenderer()
@@ -78,12 +116,64 @@ public class PieceView : MonoBehaviour
             }
         }
     }
+
+    /// 在 _visualRoot 上方插入一層，讓拿起動畫與受震歸位（ResetVisualRootPose）互不覆蓋
+    private void CreateLiftRoot()
+    {
+        if (_visualRoot == null || _visualRoot == transform) return;
+
+        _liftRoot = new GameObject("LiftRoot").transform;
+        _liftRoot.SetParent(_visualRoot.parent, false);   // 本地座標為零、無旋轉、縮放 1
+        _liftRoot.SetSiblingIndex(_visualRoot.GetSiblingIndex());
+        _visualRoot.SetParent(_liftRoot, false);          // 保留原本的本地姿態
+    }
     #endregion
 
     #region 公開方法（供 Spawner 調用）
     public void SetPosition(Vector3 worldPos)
     {
         UpdateWorldPosition(worldPos);
+    }
+
+    public void SetHovered(bool isHovered)
+    {
+        if (_isHovered == isHovered) return;
+        _isHovered = isHovered;
+        ApplyHoverVisual();
+    }
+
+    /// 玩家拿起／放下棋子。只動 _liftRoot，根節點與 Collider 留在原格
+    public void SetHeld(bool isHeld)
+    {
+        if (_liftRoot == null || _isHeld == isHeld) return;
+        _isHeld = isHeld;
+
+        _liftRoot.DOKill();
+
+        float parentScaleY = Mathf.Max(Mathf.Abs(_liftRoot.parent.lossyScale.y), 0.001f);
+        float targetY = isHeld ? _liftHeight / parentScaleY : 0f;
+        float targetScale = isHeld ? _liftScale : 1f;
+        float duration = isHeld ? _liftDuration : _dropDuration;
+        Ease ease = isHeld ? Ease.OutBack : Ease.InQuad;
+
+        _liftRoot.DOLocalMoveY(targetY, duration).SetEase(ease).SetLink(gameObject);
+        _liftRoot.DOScale(targetScale, duration).SetEase(ease).SetLink(gameObject);
+    }
+
+    // 開關「可行動棋子專屬光」的 Rendering Layer（不影響原本的 Default 受光與 Hover Emission）
+    public void SetActivePieceLight(bool enabled, uint activeLayerBit)
+    {
+        InitializeRenderer();
+        if (_renderers == null) return;
+
+        foreach (var r in _renderers)
+        {
+            if (r == null) continue;
+            uint current = r.renderingLayerMask;
+            r.renderingLayerMask = enabled
+                ? (current | activeLayerBit)
+                : (current & ~activeLayerBit);
+        }
     }
 
     public Vector3 GetTargetScale()
@@ -102,23 +192,24 @@ public class PieceView : MonoBehaviour
     }
 
     /// 暫時換成其他材質（例如待命區），不覆蓋隊伍材質
-    public void SetTemporaryMaterial(Material material) 
+    public void SetTemporaryMaterial(Material material)
     {
-        _isTemporaryMaterial = true; 
+        _isTemporaryMaterial = true;
         ApplyMaterial(material);
     }
 
     /// 還原成隊伍材質（從待命區回到棋盤時呼叫）
-    public void RestoreTeamMaterial() 
-    { 
-        _isTemporaryMaterial = false; 
-        ApplyMaterial(_teamMaterial); 
+    public void RestoreTeamMaterial()
+    {
+        _isTemporaryMaterial = false;
+        ApplyMaterial(_teamMaterial);
     }
 
     private void ApplyMaterial(Material material)
     {
         if (material == null) return;
         InitializeRenderer();
+        material.EnableKeyword("_EMISSION");
 
         foreach (var r in _renderers)
         {
@@ -130,6 +221,30 @@ public class PieceView : MonoBehaviour
 
             // 清掉舊的 PropertyBlock，避免覆蓋新材質的屬性
             r.SetPropertyBlock(null);
+        }
+        if (_isHovered) ApplyHoverVisual();
+    }
+
+    private void ApplyHoverVisual()
+    {
+        InitializeRenderer();
+        if (_renderers == null || _renderers.Length == 0) return;
+
+        foreach (var r in _renderers)
+        {
+            if (r == null) continue;
+
+            if (_isHovered)
+            {
+                r.GetPropertyBlock(_block);
+                _block.SetColor(EmissionColorId, _hoverEmissionColor);
+                r.SetPropertyBlock(_block);
+            }
+            else
+            {
+                // 還原材質原本屬性（若未來有其他系統共用 PropertyBlock，改為寫入 Color.black 即可）
+                r.SetPropertyBlock(null);
+            }
         }
     }
 
@@ -222,6 +337,8 @@ public class PieceView : MonoBehaviour
     private void UpdateWorldPosition(Vector3 worldPos)
     {
         transform.DOKill();
+        KillImpactJolt();
+        IsMoving = false;
         ApplySize();
 
         // 更新位置
@@ -237,56 +354,281 @@ public class PieceView : MonoBehaviour
         Debug.Log($"[PieceView] {_model.Id} 位置已更新到 {worldPos}, 棋盤座標 ({_currentX}, {_currentY})");
     }
 
+    // 生成演出：從高空起點飛向目標格並加速重擊桌面
+    public Tween DOSpawnSlamFrom(
+        Vector3 startWorldPos,
+        Vector3 targetWorldPos,
+        float duration,
+        float delay = 0f)
+    {
+        transform.DOKill();
+        KillImpactJolt();
+        IsMoving = true;
+
+        // 1. 先將棋子移到高空起點並縮放為 0（等待 delay 期間完全隱藏）
+        transform.position = startWorldPos;
+        transform.localScale = Vector3.zero;
+        Vector3 targetScale = GetTargetScale();
+
+        float scaleInDuration = Mathf.Min(0.12f, duration * 0.35f);
+
+        Sequence seq = DOTween.Sequence().SetTarget(transform).SetLink(gameObject);
+        if (delay > 0f)
+            seq.AppendInterval(delay);
+
+        // 2. 起飛瞬間快速顯現，同時水平快飛到位、垂直加速砸地
+        seq.Append(transform.DOScale(targetScale, scaleInDuration).SetEase(Ease.OutQuad));
+        seq.Join(transform.DOMoveX(targetWorldPos.x, duration).SetEase(Ease.OutQuad));
+        seq.Join(transform.DOMoveZ(targetWorldPos.z, duration).SetEase(Ease.OutQuad));
+        seq.Join(transform.DOMoveY(targetWorldPos.y, duration).SetEase(Ease.InCubic));
+
+        seq.OnComplete(() =>
+        {
+            transform.position = targetWorldPos;
+            ApplySize();
+        });
+        seq.OnKill(() => IsMoving = false);
+
+        return seq;
+    }
+
+    // 待命區召回：衝出畫面 → 在目標格上空停一拍 → 重擊落地
+    public Tween DOReturnSlam(Vector3 targetWorldPos, System.Action onImpact = null)
+    {
+        transform.DOKill();
+        KillImpactJolt();
+        IsMoving = true;
+        ApplySize();
+
+        // 飛行期間不可點選
+        var col = GetComponent<Collider>();
+        if (col != null) col.enabled = false;
+
+        Vector3 exitPos = GetOffscreenPoint(transform.position);
+        Vector3 entryPos = GetOffscreenPoint(targetWorldPos);
+        Vector3 size = GetTargetScale();
+        Vector3 squash = Vector3.Scale(size, new Vector3(1.2f, 0.75f, 1.2f));
+
+        Sequence seq = DOTween.Sequence().SetTarget(transform).SetLink(gameObject);
+
+        // 1. 微微下沉蓄力後衝出畫面
+        seq.Append(transform.DOMove(exitPos, _returnRiseDuration).SetEase(Ease.InBack, 0.6f));
+
+        // 2. 在畫面外換到目標格上空，停一拍製造期待感
+        seq.AppendCallback(() => transform.position = entryPos);
+        seq.AppendInterval(_returnHangDuration);
+
+        // 3. 加速重擊
+        seq.Append(transform.DOMove(targetWorldPos, _returnSlamDuration).SetEase(Ease.InQuart));
+
+        // 4. 觸地瞬間回饋，接壓扁回彈
+        seq.AppendCallback(() => onImpact?.Invoke());
+        seq.Append(transform.DOScale(squash, 0.06f).SetEase(Ease.OutQuad));
+        seq.Append(transform.DOScale(size, 0.16f).SetEase(Ease.OutBack));
+
+        seq.OnKill(() =>
+        {
+            IsMoving = false;
+            if (col != null) col.enabled = true;
+        });
+
+        return seq;
+    }
+
+    // 沿斜上方找出剛好超出畫面頂端的點（任何俯角的鏡頭都適用）
+    private static Vector3 GetOffscreenPoint(Vector3 from)
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return from + Vector3.up * 8f;
+
+        Vector3 screenUp = Vector3.ProjectOnPlane(cam.transform.up, Vector3.up).normalized;
+        Vector3 dir = (Vector3.up * 2f + screenUp).normalized;
+
+        float distance = 3f;
+        while (distance < 30f && cam.WorldToViewportPoint(from + dir * distance).y < 1.1f)
+            distance += 0.5f;
+
+        return from + dir * distance;
+    }
+
     // 一般移動
     public Tween DOMoveTo(Vector3 targetWorldPos, float duration)
     {
-        _facing.DOFaceTowards(targetWorldPos, 0.2f);   // 只轉本體
-        return transform.DOMove(targetWorldPos, duration).SetEase(Ease.InOutSine);
+        KillImpactJolt();
+        IsMoving = true;
+        _facing.DOFaceTowards(targetWorldPos, 0.2f);
+        return transform.DOMove(targetWorldPos, duration)
+            .SetEase(Ease.InOutSine)
+            .OnKill(() => IsMoving = false);
     }
 
     // 動態拋物線移動（依地形高度、距離與著地力道演出）
-    public Tween DOMoveArcTo(
-        Vector3 targetWorldPos,
-        float apexY,
-        float duration,
-        float riseRatio = 0.65f)
+    public Tween DOMoveArcTo(Vector3 targetWorldPos, MoveAnimParams anim)
     {
         transform.DOKill();
+        KillImpactJolt();
+        IsMoving = true;
         ApplySize();
 
-        _facing.DOFaceTowards(targetWorldPos, Mathf.Min(0.2f, duration * 0.35f));
+        _facing.DOFaceTowards(targetWorldPos, Mathf.Min(0.2f, anim.RiseDuration * 0.5f));
 
-        float clampedRatio = Mathf.Clamp(riseRatio, 0.5f, 0.85f);
-        float riseDuration = duration * 0.45f;
-        float fallDuration = duration * 0.55f;
+        Sequence moveSeq = DOTween.Sequence().SetTarget(transform).SetLink(gameObject);
 
-        // 垂直拋物線：上升減速、下落快速加速砸地
-        Sequence ySeq = DOTween.Sequence();
-        ySeq.Append(transform.DOMoveY(apexY, riseDuration).SetEase(Ease.OutQuad));
-        ySeq.Append(transform.DOMoveY(targetWorldPos.y, fallDuration).SetEase(Ease.InCubic));
+        if (anim.IsCaptureSlam)
+        {
+            // 1. 躍起並減速停在目標格正上方
+            moveSeq.Append(transform.DOMoveX(targetWorldPos.x, anim.RiseDuration).SetEase(Ease.OutCubic));
+            moveSeq.Join(transform.DOMoveZ(targetWorldPos.z, anim.RiseDuration).SetEase(Ease.OutCubic));
+            moveSeq.Join(transform.DOMoveY(anim.ApexY, anim.RiseDuration).SetEase(Ease.OutQuad));
 
-        // 組合水平位移與垂直拋物線
-        Sequence moveSeq = DOTween.Sequence().SetLink(gameObject);
-        moveSeq.Join(transform.DOMoveX(targetWorldPos.x, duration).SetEase(Ease.InOutSine));
-        moveSeq.Join(transform.DOMoveZ(targetWorldPos.z, duration).SetEase(Ease.InOutSine));
-        moveSeq.Join(ySeq);
+            // 2. 最高點短暫滯空停頓（蓄力感）
+            if (anim.HangDuration > 0f)
+                moveSeq.Append(transform.DOMoveY(anim.ApexY + 0.08f, anim.HangDuration).SetEase(Ease.OutSine));
+                //moveSeq.AppendInterval(anim.HangDuration);
 
+            // 3. 垂直加速重擊著陸
+            moveSeq.Append(transform.DOMoveY(targetWorldPos.y, anim.FallDuration).SetEase(Ease.InQuart));
+        }
+        else
+        {
+            // 一般移動：維持原本的流暢拋物線
+            float totalDuration = anim.RiseDuration + anim.FallDuration;
+
+            Sequence ySeq = DOTween.Sequence();
+            ySeq.Append(transform.DOMoveY(anim.ApexY, anim.RiseDuration).SetEase(Ease.OutQuad));
+            ySeq.Append(transform.DOMoveY(targetWorldPos.y, anim.FallDuration).SetEase(Ease.InCubic));
+
+            moveSeq.Join(transform.DOMoveX(targetWorldPos.x, totalDuration).SetEase(Ease.InOutSine));
+            moveSeq.Join(transform.DOMoveZ(targetWorldPos.z, totalDuration).SetEase(Ease.InOutSine));
+            moveSeq.Join(ySeq);
+        }
+
+        moveSeq.OnKill(() => IsMoving = false);
         return moveSeq;
     }
 
     // 戰鬥跳躍
     public Tween DOJumpTo(Vector3 targetWorldPos, float jumpPower, int numJumps, float duration)
     {
+        KillImpactJolt();
+        IsMoving = true;
         _facing.DOFaceTowards(targetWorldPos, 0.1f);
-        return transform.DOJump(targetWorldPos, jumpPower, numJumps, duration);
+        return transform.DOJump(targetWorldPos, jumpPower, numJumps, duration)
+            .OnKill(() => IsMoving = false);
+    }
+
+    /// <summary>
+    /// 盤面受震時的剛體彈跳與微傾（只動畫化 _visualRoot，不影響根節點 Collider 與 PieceFacing）
+    /// </summary>
+    public Tween DOImpactJolt(
+        float worldHeight,
+        float tiltAngle,
+        Vector3 worldPushDir,
+        float duration,
+        float delay = 0f)
+    {
+        if (_visualRoot == null || IsMoving) return null;
+
+        KillImpactJolt();
+
+        // 1. 換算為根節點本地高度，避免受 PieceVisualSize 縮放影響
+        float scaleY = Mathf.Max(Mathf.Abs(transform.lossyScale.y), 0.001f);
+        float localHeight = worldHeight / scaleY;
+
+        // 2. 計算背離震央的傾斜目標旋轉（在根節點本地空間計算）
+        Vector3 localDir = transform.InverseTransformDirection(worldPushDir);
+        localDir.y = 0f;
+        if (localDir.sqrMagnitude < 0.0001f) localDir = Vector3.forward;
+        localDir.Normalize();
+
+        Vector3 tiltAxis = Vector3.Cross(Vector3.up, localDir).normalized;
+        Quaternion tiltedRot = Quaternion.AngleAxis(tiltAngle, tiltAxis) * _visualBaseLocalRot;
+
+        // 3. 剛體節奏：快速彈起＋微傾，接著加速砸回桌面歸位
+        float riseDuration = duration * 0.35f;
+        float fallDuration = duration - riseDuration;
+
+        Sequence seq = DOTween.Sequence().SetLink(gameObject);
+        if (delay > 0f)
+            seq.AppendInterval(delay);
+
+        // 彈起與微傾
+        seq.Append(_visualRoot.DOLocalMoveY(_visualBaseLocalPos.y + localHeight, riseDuration).SetEase(Ease.OutQuad));
+        seq.Join(_visualRoot.DOLocalRotateQuaternion(tiltedRot, riseDuration).SetEase(Ease.OutQuad));
+
+        // 加速落回桌面與回正
+        seq.Append(_visualRoot.DOLocalMoveY(_visualBaseLocalPos.y, fallDuration).SetEase(Ease.InCubic));
+        seq.Join(_visualRoot.DOLocalRotateQuaternion(_visualBaseLocalRot, fallDuration).SetEase(Ease.InQuad));
+
+        seq.OnComplete(() =>
+        {
+            ResetVisualRootPose();
+            _impactJoltSeq = null;
+        });
+
+        _impactJoltSeq = seq;
+        return seq;
+    }
+
+    /// <summary>立即中止受震動畫並將 _visualRoot 精準歸位</summary>
+    public void KillImpactJolt()
+    {
+        if (_impactJoltSeq != null)
+        {
+            _impactJoltSeq.Kill();
+            _impactJoltSeq = null;
+        }
+        ResetVisualRootPose();
+    }
+
+    private void ResetVisualRootPose()
+    {
+        if (_visualRoot == null) return;
+        _visualRoot.localPosition = _visualBaseLocalPos;
+        _visualRoot.localRotation = _visualBaseLocalRot;
     }
 
     // 陣亡縮放消失
     public Tween DODie()
     {
-        return transform.DOScale(Vector3.zero, 0.5f)
-                        .SetEase(Ease.InBack)
-                        .OnComplete(() => Destroy(gameObject));
+        SetHovered(false);
+        SetHeld(false);
+
+        transform.DOKill();
+        KillImpactJolt();
+        IsMoving = false;
+
+        // 1. 關閉碰撞體，避免死亡演出期間還能被滑鼠點到
+        if (TryGetComponent<Collider>(out var col)) col.enabled = false;
+
+        // 2. 取得棋子中心點（以世界座標計算）
+        Vector3 center = transform.position + Vector3.up * 0.5f;
+        Sequence seq = DOTween.Sequence().SetLink(gameObject);
+
+        // 3. 讓每個分件往外彈飛
+        foreach (var r in _renderers)
+        {
+            if (r == null) continue;
+            Transform part = r.transform;
+
+            // 用 bounds.center 避開 Maya 軸心在原點的問題
+            Vector3 dir = (r.bounds.center - center);
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 0.001f) dir = Random.insideUnitSphere;
+            dir = new Vector3(dir.x, 0f, dir.z).normalized;
+
+            Vector3 targetPos = part.position + dir * Random.Range(0.4f, 0.9f);
+            float jumpPower = Random.Range(0.3f, 0.7f);
+
+            seq.Join(part.DOJump(targetPos, jumpPower, 1, 0.45f).SetEase(Ease.OutQuad));
+            seq.Join(part.DOScale(Vector3.zero, 0.3f).SetDelay(0.2f).SetEase(Ease.InQuad));
+        }
+
+        // 4. 未來若加上溶解 Shader，在此 Join 一個 DOVirtual.Float(0f, 1f, 0.5f, ...) 推動 _DissolveAmount
+        // 5. 在此 Instantiate 獨立的灰燼 Particle System Prefab
+
+        seq.OnComplete(() => Destroy(gameObject));
+        return seq;
     }
     #endregion
 

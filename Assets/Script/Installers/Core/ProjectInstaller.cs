@@ -9,6 +9,7 @@ public class ProjectInstaller : MonoInstaller
     [Header("遊戲設定參數")]
     [SerializeField] private AudioMixer audioMixer;
     [SerializeField] private GameMusicProfile gameMusicProfile;
+    [SerializeField] private UIAudioProfile uiAudioProfile;
 
     [Header("新手引導劇本")]
     [SerializeField] private QuestDatabaseSO questDatabase;
@@ -90,6 +91,7 @@ public class ProjectInstaller : MonoInstaller
 
         // Application Services
         Container.Bind<IHandService>().To<HandService>().AsSingle();
+        Container.BindInterfacesTo<HandLimitSyncService>().AsSingle();
         Container.BindInterfacesAndSelfTo<DeckService>().AsSingle();
         Container.BindInterfacesAndSelfTo<DeckInitializeService>().AsSingle();
 
@@ -115,6 +117,9 @@ public class ProjectInstaller : MonoInstaller
         Container.BindInstance(gameMusicProfile);
         Container.BindInterfacesAndSelfTo<MusicDirector>().AsSingle().NonLazy();
         Container.BindInitializableExecutionOrder<MusicDirector>(10);
+
+        if (uiAudioProfile != null)
+            Container.BindInstance(uiAudioProfile);
 
         // Base Progress
         Container.Bind<RunProgress>().AsSingle();
@@ -144,7 +149,8 @@ public class ProjectInstaller : MonoInstaller
         Container.DeclareSignal<PieceRemovedSignal>().OptionalSubscriber();
         Container.DeclareSignal<PieceRestoredSignal>().OptionalSubscriber();
         Container.DeclareSignal<PieceTeamChangedSignal>().OptionalSubscriber();
-        Container.DeclareSignal< PieceRemovalPresentedSignal>().OptionalSubscriber();
+        Container.DeclareSignal<PieceRemovalPresentedSignal>().OptionalSubscriber();
+        Container.DeclareSignal<BoardPieceLandedSignal>().OptionalSubscriber();
 
         // Resource Signals
         Container.DeclareSignal<ResourceChangedSignal>().OptionalSubscriber();
@@ -152,6 +158,7 @@ public class ProjectInstaller : MonoInstaller
 
         // GameFlow Signals
         Container.DeclareSignal<FlowChangedSignal>().OptionalSubscriber();
+        Container.DeclareSignal<FlowEnteredSignal>().OptionalSubscriber();
         Container.DeclareSignal<GlobalTurnChangedSignal>().OptionalSubscriber();
         Container.DeclareSignal<BoardInitializedSignal>().OptionalSubscriber();
         Container.DeclareSignal<ShopInitializedSignal>().OptionalSubscriber();

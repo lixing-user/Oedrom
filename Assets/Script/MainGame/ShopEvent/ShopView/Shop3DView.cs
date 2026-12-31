@@ -5,6 +5,7 @@ using Zenject;
 
 public class Shop3DView : MonoBehaviour
 {
+    #region Field and Property
     [Header("Buy Area")]
     [SerializeField] private Transform[] ItemPedestals;
 
@@ -20,6 +21,10 @@ public class Shop3DView : MonoBehaviour
     [Header("Repair Area")]
     [SerializeField] private Collider _repairAreaBounds;
 
+    [Header("Drop Zone Highlights")]
+    [SerializeField] private DropZoneHighlight _battleHighlight;
+    [SerializeField] private DropZoneHighlight _sellHighlight;
+
     [Inject] private ShopItemSpawner _itemSpawner;
 
     public event System.Action<string> OnItem3DClicked;
@@ -28,6 +33,7 @@ public class Shop3DView : MonoBehaviour
     private List<GameObject> _pendingSell3DItems = new List<GameObject>();
 
     private List<GameObject> _pendingRepair3DItems = new List<GameObject>();
+    #endregion
 
     #region Buy Area 視覺邏輯
     public void Spawn3DItems(List<ShopItemDisplayData> displayItems)
@@ -238,5 +244,27 @@ public class Shop3DView : MonoBehaviour
         }
         _pendingRepair3DItems.Clear();
     }
+    #endregion
+
+    #region Drop Zone 視覺邏輯
+    public void ShowDropZones(bool battleAvailable)
+    {
+        SetZone(_battleHighlight, battleAvailable);
+        SetZone(_sellHighlight, true);
+    }
+
+    public void HideDropZones()
+    {
+        SetZone(_battleHighlight, false);
+        SetZone(_sellHighlight, false);
+    }
+
+    public void SetHoveredZone(ShopDropZone zone)
+    {
+        if (_battleHighlight != null) _battleHighlight.SetHovered(zone == ShopDropZone.Battle);
+        if (_sellHighlight != null) _sellHighlight.SetHovered(zone == ShopDropZone.Sell);
+    }
+
+    private static void SetZone(DropZoneHighlight h, bool visible) { if (h != null) h.Show(visible); }
     #endregion
 }

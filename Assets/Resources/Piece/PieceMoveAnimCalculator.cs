@@ -3,15 +3,26 @@ using Zenject;
 
 public readonly struct MoveAnimParams
 {
-    public float Duration { get; }
+    public float RiseDuration { get; }
+    public float HangDuration { get; }
+    public float FallDuration { get; }
     public float ApexY { get; }
-    public float RiseRatio { get; }
+    public bool IsCaptureSlam { get; }
 
-    public MoveAnimParams(float duration, float apexY, float riseRatio)
+    public float TotalDuration => RiseDuration + HangDuration + FallDuration;
+
+    public MoveAnimParams(
+        float riseDuration,
+        float hangDuration,
+        float fallDuration,
+        float apexY,
+        bool isCaptureSlam)
     {
-        Duration = duration;
+        RiseDuration = riseDuration;
+        HangDuration = hangDuration;
+        FallDuration = fallDuration;
         ApexY = apexY;
-        RiseRatio = riseRatio;
+        IsCaptureSlam = isCaptureSlam;
     }
 }
 
@@ -20,7 +31,11 @@ public class PieceMoveAnimCalculator
     [Inject] private BoardSettings _settings;
     [InjectOptional] private ITerrainHeightSampler _heightSampler;
 
-    public MoveAnimParams Calculate(Vector3 startPos, Vector3 targetPos, bool isEnemy)
+    public MoveAnimParams Calculate(
+        Vector3 startPos,
+        Vector3 targetPos,
+        bool isEnemy,
+        bool isCapture = false)
     {
         var cfg = _settings != null && _settings.MoveAnim != null
             ? _settings.MoveAnim
@@ -33,10 +48,10 @@ public class PieceMoveAnimCalculator
         );
         float t = Mathf.InverseLerp(cfg.MinDistance, cfg.MaxDistance, dist);
 
-        // 2. 動態速度 -> 反推時間（越遠越快）
+        // 2. 動態速度 -> 反推基礎總時間（越遠越快）
         float speed = Mathf.Lerp(cfg.MinSpeed, cfg.MaxSpeed, t);
         if (isEnemy) speed *= cfg.EnemySpeedMultiplier;
-        float duration = Mathf.Clamp(dist / Mathf.Max(speed, 0.01f), cfg.MinDuration, cfg.MaxDuration);
+        float baseDuration = Mathf.Clamp(dist / Mathf.Max(speed, 0.01f), cfg.MinDuration, cfg.MaxDuration);
 
         // 3. 計算路徑基準最高點（TerrainSampleCount == 0 時跳過射線採樣）
         float maxGroundY = Mathf.Max(startPos.y, targetPos.y);
@@ -59,9 +74,20 @@ public class PieceMoveAnimCalculator
         float arcBonus = Mathf.Min(cfg.BaseArcHeight + dist * cfg.HeightPerUnit, cfg.MaxArcHeight);
         float apexY = maxGroundY + arcBonus;
 
-        // 5. 著地擠壓強度（越遠越用力）
-        float riseRatio = Mathf.Lerp(cfg.MinRiseRatio, cfg.MaxRiseRatio, t);
+        // 5. 拆分三段時間
+        float riseRatio = Mathf.Clamp(Mathf.Lerp(cfg.MinRiseRatio, cfg.MaxRiseRatio, t), 0.5f, 0.85f);
+        float riseDuration = baseDuration * riseRatio;
+        float fallDuration = baseDuration - riseDuration;
+        float hangDuration = 0f;
 
-        return new MoveAnimParams(duration, apexY, riseRatio);
+        if (isCapture)
+        {
+            apexY += cfg.CaptureExtraHeight;
+            riseDuration *= cfg.CaptureRiseMultiplier;
+            hangDuration = Mathf.Max(0f, cfg.CaptureHangDuration);
+            fallDuration = Mathf.Max(0.06f, cfg.CaptureSlamDuration);
+        }
+
+        return new MoveAnimParams(riseDuration, hangDuration, fallDuration, apexY, isCapture);
     }
 }

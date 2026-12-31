@@ -12,8 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 178c9f3dcd387b24fa0db4efc9528f87, type: 3}
   m_Name: Node_BE002
   m_EditorClassIdentifier: Assembly-CSharp::OnboardingNodeSO
-  questId: Quest_BadEnd_01
+  questId: Quest_BadEnd_02
   questType: 0
+  displayTitle: 
+  trackerObjective: 
   unlockConditions:
   - {fileID: 11400000, guid: eb281b432adf55744bf63e67be96ad0f, type: 2}
   - {fileID: 11400000, guid: 90a7fb8232de521469319e7daa9b122c, type: 2}

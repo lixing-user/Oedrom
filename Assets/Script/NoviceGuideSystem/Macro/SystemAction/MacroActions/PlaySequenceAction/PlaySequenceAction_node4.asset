@@ -20,3 +20,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: de1c1d86057824f4a868a55c936d54d7, type: 2}
   - {fileID: 11400000, guid: d2543ca1f25a43d438803063a15f5be2, type: 2}
   - {fileID: 11400000, guid: 27a0f791b1d07f447bf73c7104362e0e, type: 2}
+  DeferToNextScene: 1

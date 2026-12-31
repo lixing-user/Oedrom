@@ -63,6 +63,18 @@ public class FlowChangedSignal
         PreviousFlow = previousFlow;
     }
 }
+
+public class FlowEnteredSignal
+{
+    public GameFlow CurrentFlow { get; }
+    public GameFlow PreviousFlow { get; }
+
+    public FlowEnteredSignal(GameFlow currentFlow, GameFlow previousFlow)
+    {
+        CurrentFlow = currentFlow;
+        PreviousFlow = previousFlow;
+    }
+}
 #endregion
 
 #region Phase Signal

@@ -13,7 +13,7 @@ public class ChessboardEInstaller : MonoInstaller
         .AsSingle();
 
         #region AI System
-        Container.Bind<IAIService>().To<ManhattanChaserAIService>().AsSingle();
+        Container.BindInterfacesAndSelfTo<AnnihilationAIService>().AsSingle();
         Container.Bind<IBoardStateSnapshot>().To<BoardStateSnapshotProvider>().AsSingle();
         Container.Bind<FENAdapter>().AsSingle();
         #endregion

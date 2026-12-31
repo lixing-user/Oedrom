@@ -1,35 +1,39 @@
 using System;
+using System.Collections;
 using UnityEngine;
 using Zenject;
 
-public class BoardNPresenter : MonoBehaviour
+public class BoardNPresenter : MonoBehaviour, IBattleEndStep
 {
     [Inject] private ITutorialOverrideService _overrideService;
     [Inject] private SignalBus _signalBus;
     [Inject] private BattleContextHolder _battleContextHolder;
     [Inject] private IPieceDeploymentService _deploymentService;
+    [Inject] private readonly IMoveCounterService _moveCounter;
+    [Inject] private BattleEndSequencer _sequencer;
 
-    private IBoardNView view;
+    private IBoardNView _view;
 
 
     #region 初始化&綁定
     void Start()
     {
-        view = GetComponent<IBoardNView>();
+        _view = GetComponent<IBoardNView>();
+
+        _sequencer.Register(this);
 
         _signalBus.Subscribe<PieceSpawnedSignal>(OnCardPlaced);
-        _signalBus.Subscribe<ShowGameEndUISignal>(OnBattleEnded);
-        _signalBus.Subscribe<ShowChaseBattleRequestedSignal>(OnShowCBSPanelRequested);
         _signalBus.Subscribe<BattleResetCompletedSignal>(OnBattleResetCompleted);
+        _signalBus.Subscribe<UndoAvailabilityChangedSignal>(OnUndoCompleted);
 
         if (_battleContextHolder.CurrentBattle == null)
         {
             Debug.Log("[BoardNPresenter] 偵測到無戰鬥上下文 (展演模式)，隱藏佈陣介面");
-            view.HideSetupPanel();
+            _view.HideSetupPanel();
         }
         else 
         {
-            view.ShowSetupPanel();
+            _view.ShowSetupPanel();
             RefreshDeploymentInfo();
         }
 
@@ -37,35 +41,36 @@ public class BoardNPresenter : MonoBehaviour
     }
     void OnDestroy()
     {
+        _sequencer.Unregister(this);
+
         _signalBus.Unsubscribe<PieceSpawnedSignal>(OnCardPlaced);
-        _signalBus.Unsubscribe<ShowGameEndUISignal>(OnBattleEnded);
-        _signalBus.Unsubscribe<ShowChaseBattleRequestedSignal>(OnShowCBSPanelRequested);
         _signalBus.Unsubscribe<BattleResetCompletedSignal>(OnBattleResetCompleted);
+        _signalBus.Unsubscribe<UndoAvailabilityChangedSignal>(OnUndoCompleted);
         UnbindViewEvents();
     }
 
     private void BindViewEvents()
     {
-        view.OnArrangeRequest += OnArrangePieceRequest;
-        view.OnResetRequest += OnCleanupPieceRequest;
-        view.OnStartGameClicked += OnStartGameRequest;
-        //view.OnUndoClicked += OnUndoRequest;
-        view.OnBackMainGameRequest += OnExitBattleRequest;
-        view.OnChaseBattleRequest += OnEngageCBRequest;
-        view.OnBackClicked += OnBackClicked;
-        view.OnCBSBackClicked += OnCBSBackClicked;
+        _view.OnArrangeRequest += OnArrangePieceRequest;
+        _view.OnResetRequest += OnCleanupPieceRequest;
+        _view.OnStartGameClicked += OnStartGameRequest;
+        _view.OnUndoClicked += OnUndoRequest;
+        _view.OnBackMainGameRequest += OnExitBattleRequest;
+        _view.OnChaseBattleRequest += OnEngageCBRequest;
+        _view.OnBackClicked += OnBackClicked;
+        _view.OnCBSBackClicked += OnCBSBackClicked;
     }
 
     private void UnbindViewEvents()
     {
-        view.OnArrangeRequest -= OnArrangePieceRequest;
-        view.OnResetRequest -= OnCleanupPieceRequest;
-        view.OnStartGameClicked -= OnStartGameRequest;
-        //view.OnUndoClicked -= OnUndoRequest;
-        view.OnBackMainGameRequest -= OnExitBattleRequest;
-        view.OnChaseBattleRequest -= OnEngageCBRequest;
-        view.OnBackClicked -= OnBackClicked;
-        view.OnCBSBackClicked -= OnCBSBackClicked;
+        _view.OnArrangeRequest -= OnArrangePieceRequest;
+        _view.OnResetRequest -= OnCleanupPieceRequest;
+        _view.OnStartGameClicked -= OnStartGameRequest;
+        _view.OnUndoClicked -= OnUndoRequest;
+        _view.OnBackMainGameRequest -= OnExitBattleRequest;
+        _view.OnChaseBattleRequest -= OnEngageCBRequest;
+        _view.OnBackClicked -= OnBackClicked;
+        _view.OnCBSBackClicked -= OnCBSBackClicked;
     }
     #endregion
 
@@ -92,22 +97,19 @@ public class BoardNPresenter : MonoBehaviour
     {
         Debug.Log("[BoardNPresenter] 發送確認佈陣 Signal");
         _signalBus.Fire<DeploymentConfirmedSignal>();
-        view.HideSetupPanel();
+        _view.HideSetupPanel();
+    }
+
+    private void OnUndoRequest()
+    {
+        Debug.Log("[BoardNPresenter] 發送悔棋 Signal");
+        _signalBus.Fire<RequestTurnUndoSignal>();
     }
 
     private void OnCardPlaced(PieceSpawnedSignal signal)
     {
         // 每當有棋子被放置時，刷新佈陣資訊
         RefreshDeploymentInfo();
-    }
-
-    private void OnBattleEnded(ShowGameEndUISignal signal)
-    {
-        var sessionData = _battleContextHolder.CurrentBattle;
-        if (sessionData == null) return;
-
-        view.ShowMGFScenePanel();
-        view.ShowMGFScenePanel();
     }
 
     private void OnBattleResetCompleted()
@@ -119,8 +121,14 @@ public class BoardNPresenter : MonoBehaviour
         }
 
         Debug.Log("[BoardNPresenter] 收到重置完成信號，重新顯示佈陣介面");
-        view.ShowSetupPanel();
+        _view.ShowSetupPanel();
         RefreshDeploymentInfo();
+    }
+
+    private void OnUndoCompleted(UndoAvailabilityChangedSignal signal)
+    {
+        Debug.Log($"[BoardNPresenter] 收到悔棋可用性變更信號，是否可用: {signal.CanUndo}");
+        _view.SetUndoButtonInteractable(signal.CanUndo);
     }
 
     private void OnExitBattleRequest() 
@@ -151,14 +159,8 @@ public class BoardNPresenter : MonoBehaviour
                 WinnerTeam = winner,
                 BattleType = sessionData.BattleType
             });
-
-        //_signalBus.Fire(new SceneReactivatedSignal("NormalBattle"));
     }
 
-    private void OnShowCBSPanelRequested(ShowChaseBattleRequestedSignal signal)
-    {
-        view.ShowCBSScenePanel();
-    }
 
     private void OnEngageCBRequest() 
     {
@@ -171,12 +173,57 @@ public class BoardNPresenter : MonoBehaviour
 
     private void OnBackClicked()
     {
-        view.HideMGFScenePanel();
+        _sequencer.RequestClose(this);
     }
 
     private void OnCBSBackClicked()
     {
-        view.HideCBSScenePanel();
+        _view.HideCBSScenePanel();
+    }
+    #endregion
+
+    #region IBattleEndStep
+    public int Order => BattleEndOrder.MGF;
+    public TransitionSlot? Slot => TransitionSlot.BeforeMGF;
+
+    // 沿用原本的防呆：沒有戰鬥上下文（展演模式）就不顯示
+    public bool ShouldShow(BattleEndContext ctx) => _battleContextHolder.CurrentBattle != null;
+
+    public void Show(BattleEndContext ctx)
+    {
+        _view.ShowMGFScenePanel();                 // 底層：返回主遊戲
+
+        if (ShouldOfferChaseBattle(ctx))
+        {
+            Debug.Log("[BoardNPresenter] 符合追擊戰資格，CBS 疊在 MGF 上方");
+            _view.ShowCBSScenePanel();             // 上層：追擊戰邀請
+        }
+    }
+
+    public IEnumerator OnRevealed() { yield break; }
+
+    // 出口是切場景或玩家自行關閉面板。它是計畫中的最後一個面板，Sequencer 不會等它
+    public void Hide()
+    {
+        _view.HideCBSScenePanel();
+        _view.HideMGFScenePanel();
+    }
+
+    public void ForceClose() => Hide();
+
+    /// <summary>
+    /// 原本在 ResolutionFlowStateS 判斷的條件，搬到這裡：
+    /// 白方勝、非 Loot / Event 戰鬥、步數未耗盡。
+    /// </summary>
+    private bool ShouldOfferChaseBattle(BattleEndContext ctx)
+    {
+        if (ctx.Winner != Team.White) return false;
+
+        // 與原本一致：沒有戰鬥上下文時 battleType 為 null，不會被排除
+        var battleType = _battleContextHolder.CurrentBattle?.BattleType;
+        if (battleType == BattleType.Loot || battleType == BattleType.Event) return false;
+
+        return _moveCounter.IsWithinLimit();
     }
     #endregion
 
@@ -187,7 +234,7 @@ public class BoardNPresenter : MonoBehaviour
         int maxCount = _deploymentService.GetMaxDeploymentCount();
 
         // 2. 傳遞給 View 顯示
-        view.UpdateDeploymentInfo(currentCount, maxCount);
+        _view.UpdateDeploymentInfo(currentCount, maxCount);
     }
 }
 

@@ -1,4 +1,4 @@
-using DG.Tweening;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using TMPro;
@@ -10,7 +10,7 @@ public interface IFlowPresentation
     Task WaitUntilBannersIdleAsync();
 }
 
-public class GameFlowViewS : MonoBehaviour, IFlowPresentation
+public class GameFlowViewS : MonoBehaviour, IFlowPresentation, IFlowBannerEvents
 {
     #region Properties
     [Header("Flow State Display")]
@@ -29,9 +29,10 @@ public class GameFlowViewS : MonoBehaviour, IFlowPresentation
     [SerializeField] private CanvasGroup _endTransitionCanvasGroup;
     [SerializeField] private float _endPopupDuration = 4f;
 
-    private readonly Queue<string> _turnQueue = new Queue<string>();
+    private readonly Queue<(string message, FlowTransitionType type)> _turnQueue = new();
     private bool _isPlayingBanner;
 
+    public event Action<FlowTransitionType> OnBannerPlayed;
     // 給外部 await「所有 banner 播完」用
     private TaskCompletionSource<bool> _idleSource;
     #endregion
@@ -99,7 +100,7 @@ public class GameFlowViewS : MonoBehaviour, IFlowPresentation
     {
         if (_transitionPopup == null) return;
 
-        _turnQueue.Enqueue(message);
+        _turnQueue.Enqueue((message, type));
         if (!_isPlayingBanner) PlayNextBanner();
     }
 
@@ -134,8 +135,10 @@ public class GameFlowViewS : MonoBehaviour, IFlowPresentation
             return;
         }
 
+        var (message, type) = _turnQueue.Dequeue();
         _isPlayingBanner = true;
-        _transitionPopup.Play(_turnQueue.Dequeue(), PlayNextBanner);
+        OnBannerPlayed?.Invoke(type);
+        _transitionPopup.Play(message, PlayNextBanner);
     }
 
     private void CompleteIdle()

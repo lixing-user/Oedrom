@@ -19,13 +19,19 @@ public class NormalBattleInstaller : MonoInstaller
         Container.Bind<IPieceDeploymentService>().To<PieceDeploymentService>().AsSingle();
         Container.BindInterfacesAndSelfTo<DeploymentValidator>().AsSingle();
 
+        Container.Bind<HoverTooltipView>().FromComponentInHierarchy().AsSingle();
+
         Container.Bind<IRewardService>().To<BattleRewardService>().AsSingle();
         Container.Bind<IResourceRewardStrategy>().To < DifficultyBasedRewardStrategy >().AsSingle();
 
         Container.BindInterfacesAndSelfTo<MoveCounterService>().AsSingle();
 
+        // Fog of War
         Container.BindInterfacesAndSelfTo<SetupFogService>().AsSingle();
         Container.Bind<IFogRenderer>().To<FogRenderer>().AsSingle();
+
+        // Undo Service
+        Container.BindInterfacesTo<NormalBattleUndoService>().AsSingle();
         #endregion
 
         #region Signal Bindings
@@ -48,6 +54,8 @@ public class NormalBattleInstaller : MonoInstaller
         Container.DeclareSignal<ToggleHandDeckSignal>().OptionalSubscriber();
         Container.DeclareSignal<StandbyZoneUpdatedSignal>().OptionalSubscriber();
 
+        Container.DeclareSignal<RequestTurnUndoSignal>().OptionalSubscriber();
+        Container.DeclareSignal<UndoAvailabilityChangedSignal>().OptionalSubscriber();
         #endregion
     }
 }

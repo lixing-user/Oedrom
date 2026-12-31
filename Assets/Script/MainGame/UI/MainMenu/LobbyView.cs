@@ -22,29 +22,52 @@ public class LobbyView : MonoBehaviour, ILobbyView
 
     void Start()
     {
-        startButton.OnClicked += () => OnStartClicked?.Invoke();
-        libraryButton.OnClicked += () => OnLibraryClicked?.Invoke();
-        quitPanelButton.OnClicked += () => OnQuitClicked?.Invoke();
-        quitGameButton.OnClicked += () => OnQuitGameClicked?.Invoke();
+        startButton.OnClicked += HandleStartClicked;
+        libraryButton.OnClicked += HandleLibraryClicked;
+        quitPanelButton.OnClicked += HandleQuitClicked;
+        quitGameButton.OnClicked += HandleQuitGameClicked;
 
         //關閉UIpanel事件訂閱
-        StartGamePanel.OnBackRequested += () => OnBackClicked?.Invoke();
-        LibraryPanel.OnBackRequested += () => OnBackClicked?.Invoke();
-        QuitPanel.OnBackRequested += () => OnBackClicked?.Invoke();
+        StartGamePanel.OnBackRequested += HandleBackClicked;
+        LibraryPanel.OnBackRequested += HandleBackClicked;
+        QuitPanel.OnBackRequested += HandleBackClicked;
     }
     private void OnDestroy()
     {
-        startButton.OnClicked -= () => OnStartClicked?.Invoke();
-        libraryButton.OnClicked -= () => OnLibraryClicked?.Invoke();
-        quitPanelButton.OnClicked -= () => OnQuitClicked?.Invoke();
-        quitGameButton.OnClicked -= () => OnQuitGameClicked?.Invoke();
+        startButton.OnClicked -= HandleStartClicked;
+        libraryButton.OnClicked -= HandleLibraryClicked;
+        quitPanelButton.OnClicked -= HandleQuitClicked;
+        quitGameButton.OnClicked -= HandleQuitGameClicked;
 
         //關閉UIpanel事件訂閱解除
-        StartGamePanel.OnBackRequested -= () => OnBackClicked?.Invoke();
-        LibraryPanel.OnBackRequested -= () => OnBackClicked?.Invoke();
-        QuitPanel.OnBackRequested -= () => OnBackClicked?.Invoke();
+        StartGamePanel.OnBackRequested -= HandleBackClicked;
+        LibraryPanel.OnBackRequested -= HandleBackClicked;
+        QuitPanel.OnBackRequested -= HandleBackClicked;
     }
+    #region Event Handlers
+    private void HandleStartClicked()
+    {
+        OnStartClicked?.Invoke();
+    }
+    private void HandleLibraryClicked()
+    {
+        OnLibraryClicked?.Invoke();
+    }
+    private void HandleQuitClicked()
+    {
+        OnQuitClicked?.Invoke();
+    }
+    private void HandleQuitGameClicked()
+    {
+        OnQuitGameClicked?.Invoke();
+    }
+    private void HandleBackClicked()
+    {
+        OnBackClicked?.Invoke();
+    }
+    #endregion
 
+    #region Core Methods
     public void ShowStartPanel()
     {
         HideAllPanels();
@@ -69,6 +92,7 @@ public class LobbyView : MonoBehaviour, ILobbyView
         LibraryPanel.Hide();
         QuitPanel.Hide();
     }
+    #endregion
 }
 
 public interface ILobbyView

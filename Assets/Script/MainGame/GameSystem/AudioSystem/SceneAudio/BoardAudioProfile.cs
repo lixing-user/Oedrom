@@ -8,10 +8,11 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "BoardAudioProfile", menuName = "Audio/Board Audio Profile")]
 public class BoardAudioProfile : ScriptableObject
 {
-    [Header("Board SFX")]
-    [SerializeField] private SfxCue pieceLand;
-    [SerializeField] private SfxCue pieceSelect;
+    [Header("Flow Banner SFX")]
+    [SerializeField] private SfxCue turnBanner;
+    [SerializeField] private SfxCue phaseBanner;
 
-    public SfxCue PieceLand => pieceLand;
-    public SfxCue PieceSelect => pieceSelect;
+
+    public SfxCue TurnBanner => turnBanner;
+    public SfxCue PhaseBanner => phaseBanner;
 }

@@ -22,6 +22,7 @@ public class ResourceHeadupPresenter : MonoBehaviour
     private ResourceHeadupView _view;
     private UIVisibilityHeadupMode? _resourceMode = null;
     private UIVisibilityHeadupMode? _questMode = null;
+    private UIVisibilityHeadupMode? _statusMode = null;
 
     private void Awake()
     {
@@ -37,6 +38,7 @@ public class ResourceHeadupPresenter : MonoBehaviour
         _signalBus.Subscribe<GameStartedSignal>(OnGameStarted);
         SetResourceMode(UIVisibilityHeadupMode.Subtle, true);
         SetQuestMode(UIVisibilityHeadupMode.Subtle, true);
+        SetStatusMode(UIVisibilityHeadupMode.Subtle, true);
     }
     private void OnDestroy()
     {
@@ -57,6 +59,8 @@ public class ResourceHeadupPresenter : MonoBehaviour
         // 任務面板：移入展開、移出收起（使用它自己的判定區）
         _view.OnQuestPointerEntered += HandleQuestPointerEntered;
         _view.OnQuestPointerExited += HandleQuestPointerExited;
+        _view.OnStatusPointerEntered += HandleStatusPointerEntered;
+        _view.OnStatusPointerExited += HandleStatusPointerExited;
     }
 
     private void OnDisable()
@@ -64,6 +68,8 @@ public class ResourceHeadupPresenter : MonoBehaviour
         _view.OnPointerEntered -= HandleResourcePointerEntered;
         _view.OnQuestPointerEntered -= HandleQuestPointerEntered;
         _view.OnQuestPointerExited -= HandleQuestPointerExited;
+        _view.OnStatusPointerEntered -= HandleStatusPointerEntered;
+        _view.OnStatusPointerExited -= HandleStatusPointerExited;
     }
 
     private void OnGameStarted()
@@ -85,6 +91,15 @@ public class ResourceHeadupPresenter : MonoBehaviour
     private void HandleQuestPointerExited()
     {
         SetQuestMode(UIVisibilityHeadupMode.Subtle);
+    }
+
+    private void HandleStatusPointerEntered()
+    {
+        SetStatusMode(UIVisibilityHeadupMode.Standard);
+    }
+    private void HandleStatusPointerExited()
+    {
+        SetStatusMode(UIVisibilityHeadupMode.Subtle);
     }
     #endregion
 
@@ -113,6 +128,7 @@ public class ResourceHeadupPresenter : MonoBehaviour
     {
         SetResourceMode(mode, immediate);
         SetQuestMode(mode, immediate);
+        SetStatusMode(mode, immediate);
     }
 
     private void SetResourceMode(UIVisibilityHeadupMode mode, bool immediate = false)
@@ -129,6 +145,14 @@ public class ResourceHeadupPresenter : MonoBehaviour
 
         _questMode = mode;
         _view.TransitionQuestTo(mode, immediate);
+    }
+
+    private void SetStatusMode(UIVisibilityHeadupMode mode, bool immediate = false)
+    {
+        if(_statusMode == mode && !immediate) return;
+
+        _statusMode = mode;
+        _view.TransitionStatusTo(mode, immediate);
     }
     #endregion
 }

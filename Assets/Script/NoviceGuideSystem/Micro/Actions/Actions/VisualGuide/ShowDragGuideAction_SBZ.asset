@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: feefa90b058925b44944740a69c2c49f, type: 3}
+  m_Name: ShowDragGuideAction_SBZ
+  m_EditorClassIdentifier: Assembly-CSharp::ShowDragGuideAction
+  Type: 1
+  FromTile: {x: 2, y: 2}
+  StartTargetID: TTarget_StandbyZone
+  ToTile: {x: 5, y: 0}
+  PressHoldDuration: 0.4

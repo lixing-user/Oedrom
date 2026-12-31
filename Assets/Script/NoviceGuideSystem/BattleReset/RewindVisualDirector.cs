@@ -17,8 +17,12 @@ public class RewindVisualDirector : IRewindVisualPresenter
     public IEnumerator PlayCoverIn()
     {
         Debug.Log("[RewindDirector] 播放遮罩淡入動畫 (進場)...");
-        _view.PlayRewindEffect(Team.White);
-        yield return new WaitForSeconds(0.5f);
+        //_view.PlayRewindEffect(Team.White);
+        if(_view != null)
+        {
+            yield return _view.PlayCoverInRoutine();
+        }   
+        yield return new WaitForSeconds(1.5f);
     }
 
     public IEnumerator PlayCoverOut()
@@ -26,8 +30,11 @@ public class RewindVisualDirector : IRewindVisualPresenter
         Debug.Log("[RewindVisualPresenter] 撤除遮蔽動畫 (退場)...");
 
         bool done = false;
-        _view.FadeOutEffects(() => done = true);
-        yield return new WaitUntil(() => done);
+        //_view.FadeOutEffects(() => done = true);
+        if (_view != null)
+        {
+            yield return _view.PlayCoverOutRoutine();
+        }
     }
 }
 

@@ -1,4 +1,5 @@
 using ChessPieceCardProduction;
+using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using Zenject;
@@ -16,6 +17,10 @@ public class ShopInputHandler : ICardInputManager, ITickable
     public bool HasActiveCardInput => _isProcessingCard;
     private InputData _lastInputData;
 
+    public event Action<CardID> OnCardHovered;
+    public event Action<CardID> OnCardHoverExited;
+    public event Action<bool> OnCardInputEnabledChanged;
+    public bool DimWhenDisabled => false;
 
     public ShopInputHandler(ICardInputService service, SignalBus signalBus)
     {
@@ -99,6 +104,12 @@ public class ShopInputHandler : ICardInputManager, ITickable
         return _lastInputData;
     }
 
+    public void OnCardPointerEnter(CardID cardId)
+    {
+        if (!IsCardInputEnabled || _isProcessingCard) return;
+        OnCardHovered?.Invoke(cardId);
+    }
+
     public void OnCardPointerDown(CardID cardId, PointerEventData eventData)
     {
         if (!IsCardInputEnabled) return;
@@ -125,6 +136,7 @@ public class ShopInputHandler : ICardInputManager, ITickable
 
     public void OnCardPointerUp(CardID cardId, PointerEventData eventData)
     {
+        _isProcessingCard = false;
         if (!IsCardInputEnabled) return;
 
         InputData data = CreateCardInputData(cardId, eventData, isDown: false, isDragging: false, isUp: true);
@@ -132,9 +144,12 @@ public class ShopInputHandler : ICardInputManager, ITickable
         _service.ProcessInput(data);
 
         Debug.Log("[CardInput] release");
-        _isProcessingCard = false; // 解除鎖定：恢復 Tick 的一般 3D 偵測
     }
 
+    public void OnCardPointerExit(CardID cardId)
+    {
+        OnCardHoverExited?.Invoke(cardId);
+    }
 
     private InputData CreateCardInputData(
         CardID cardId,

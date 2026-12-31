@@ -1,11 +1,17 @@
 using ChessPieceCardProduction;
+using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using Zenject;
 
 public interface ICardInputManager
 {
+    event Action<bool> OnCardInputEnabledChanged;
+    event Action<CardID> OnCardHovered;
+    event Action<CardID> OnCardHoverExited;
+
     bool IsCardInputEnabled { get; }
+    bool DimWhenDisabled { get; }
     void SetCardInputEnabled(bool enabled);
 
     InputData CollectInputData();
@@ -15,6 +21,8 @@ public interface ICardInputManager
     void OnCardPointerDown(CardID cardId, PointerEventData eventData);
     void OnCardDrag(CardID cardId, PointerEventData eventData);
     void OnCardPointerUp(CardID cardId, PointerEventData eventData);
+    void OnCardPointerEnter(CardID cardId);
+    void OnCardPointerExit(CardID cardId);
 }
 
 public class CardInputHandler : ICardInputManager, ITickable
@@ -30,6 +38,7 @@ public class CardInputHandler : ICardInputManager, ITickable
     public bool IsCardInputEnabled => _flowEnabled && !IsTutorialLocked;
     #endregion
 
+    #region Fields & Properties
     [Inject] private ICardInputService _inputService;
     [Inject] private ICoordinateConverter _converter;
     private Camera _mainCamera;
@@ -41,7 +50,12 @@ public class CardInputHandler : ICardInputManager, ITickable
 
     private readonly LayerMask _boardLayerMask;
     private readonly float _defaultYHeight = 0.25f;
-
+    public event Action<CardID> OnCardHovered;
+    public event Action<CardID> OnCardHoverExited;
+    public event Action<bool> OnCardInputEnabledChanged;
+    public bool DimWhenDisabled => true;
+    private bool _lastNotifiedEnabled = true;
+    #endregion
 
     public CardInputHandler()
     {
@@ -55,14 +69,30 @@ public class CardInputHandler : ICardInputManager, ITickable
         bool locked = IsTutorialLocked;
         if (locked == _tutorialLockApplied) return;
         _tutorialLockApplied = locked;
+        NotifyEnabledIfChanged();
         if (locked) ForceReset();              // 只在教學鎖上鎖的瞬間清掉進行中的拖曳
     }
 
     #region 監測輸入事件
+    private void NotifyEnabledIfChanged()
+    {
+        bool now = IsCardInputEnabled;
+        if (now == _lastNotifiedEnabled) return;   // 同一幀 關→開 會被合併，不閃爍
+        _lastNotifiedEnabled = now;
+        OnCardInputEnabledChanged?.Invoke(now);
+    }
+
     public void SetCardInputEnabled(bool enabled)
     {
         _flowEnabled = enabled;
+        NotifyEnabledIfChanged();
         Debug.Log($"[CardInputManager] 卡牌輸入: {(enabled ? "開啟" : "關閉")}");
+    }
+
+    public void OnCardPointerEnter(CardID cardId)
+    {
+        if (!IsCardInputEnabled || _isProcessingCard) return;
+        OnCardHovered?.Invoke(cardId);
     }
 
     public void OnCardPointerDown(CardID cardId, PointerEventData eventData)
@@ -98,6 +128,11 @@ public class CardInputHandler : ICardInputManager, ITickable
 
         InputData inputData = CreateInputData(cardId, eventData, false, false, true);
         _inputService.ProcessInput(inputData);
+    }
+
+    public void OnCardPointerExit(CardID cardId)
+    {
+        OnCardHoverExited?.Invoke(cardId);
     }
     #endregion
 

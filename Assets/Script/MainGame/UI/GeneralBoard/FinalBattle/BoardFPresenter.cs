@@ -1,51 +1,55 @@
 using System;
+using System.Collections;
 using UnityEngine;
 using Zenject;
 
-public class BoardFPresenter : MonoBehaviour
+public class BoardFPresenter : MonoBehaviour, IBattleEndStep
 {
+    [Inject] private BattleEndSequencer _sequencer;
     [Inject] private SignalBus _signalBus;
     [Inject] private BattleContextHolder _battleContextHolder;
     [Inject] private IPieceDeploymentService _deploymentService;
 
-    private IBoardFView view;
+    private IBoardFView _view;
 
 
     #region 初始化&綁定
     void Start()
     {
-        view = GetComponent<IBoardFView>();
+        _view = GetComponent<IBoardFView>();
 
         _signalBus.Subscribe<PieceSpawnedSignal>(OnCardPlaced);
-        _signalBus.Subscribe<ShowGameEndUISignal>(OnBattleEnded);
         BindViewEvents();
 
-        view.ShowSetupPanel();
+        _view.ShowSetupPanel();
         RefreshDeploymentInfo();
+
+        _sequencer.Register(this);
     }
     void OnDestroy()
     {
+        _sequencer.Unregister(this);
+
         _signalBus.Unsubscribe<PieceSpawnedSignal>(OnCardPlaced);
-        _signalBus.Unsubscribe<ShowGameEndUISignal>(OnBattleEnded);
         UnbindViewEvents();
     }
 
     private void BindViewEvents()
     {
-        view.OnArrangeRequest += OnArrangePieceRequest;
-        view.OnResetRequest += OnCleanupPieceRequest;
-        view.OnStartGameClicked += OnStartGameRequest;
-        view.OnBackMainGameRequest += OnBackToMGFRequest;
-        view.OnBackClicked += OnBackClicked;
+        _view.OnArrangeRequest += OnArrangePieceRequest;
+        _view.OnResetRequest += OnCleanupPieceRequest;
+        _view.OnStartGameClicked += OnStartGameRequest;
+        _view.OnBackMainGameRequest += OnBackToMGFRequest;
+        _view.OnBackClicked += OnBackClicked;
     }
 
     private void UnbindViewEvents()
     {
-        view.OnArrangeRequest -= OnArrangePieceRequest;
-        view.OnResetRequest -= OnCleanupPieceRequest;
-        view.OnStartGameClicked -= OnStartGameRequest;
-        view.OnBackMainGameRequest -= OnBackToMGFRequest;
-        view.OnBackClicked -= OnBackClicked;
+        _view.OnArrangeRequest -= OnArrangePieceRequest;
+        _view.OnResetRequest -= OnCleanupPieceRequest;
+        _view.OnStartGameClicked -= OnStartGameRequest;
+        _view.OnBackMainGameRequest -= OnBackToMGFRequest;
+        _view.OnBackClicked -= OnBackClicked;
     }
     #endregion
 
@@ -77,12 +81,7 @@ public class BoardFPresenter : MonoBehaviour
         Debug.Log("[BoardNPresenter] 發送確認佈陣 Signal");
         _signalBus.Fire<DeploymentConfirmedSignal>();
 
-        view.HideSetupPanel();
-    }
-
-    private void OnBattleEnded(ShowGameEndUISignal signal)
-    {
-        view.ShowMGFScenePanel();
+        _view.HideSetupPanel();
     }
 
     private void OnBackToMGFRequest() 
@@ -109,14 +108,30 @@ public class BoardFPresenter : MonoBehaviour
                 WinnerTeam = (int)_battleContextHolder.BattleWinner.Value,
                 BattleType = sessionData.BattleType
             });
-
-        //_signalBus.Fire(new SceneReactivatedSignal("NormalBattle"));
     }
 
     private void OnBackClicked()
     {
-        view.HideAllPanels();
+        _view.HideAllPanels();
     }
+    #endregion
+
+    #region IBattleEndStep
+    public int Order => BattleEndOrder.MGF;
+    public TransitionSlot? Slot => TransitionSlot.BeforeMGF;
+
+    // 保留原行為：F 原本沒有戰鬥上下文的判斷，一律顯示
+    public bool ShouldShow(BattleEndContext ctx) => true;
+
+    public void Show(BattleEndContext ctx) => _view.ShowMGFScenePanel();
+
+    public IEnumerator OnRevealed() { yield break; }
+
+    // MGF 是終點，是計畫中的最後一個面板，Sequencer 不會等它
+    public bool IsOpen => true;
+
+    public void Hide() => _view.HideAllPanels();
+    public void ForceClose() => Hide();
     #endregion
 
     private void RefreshDeploymentInfo()
@@ -126,6 +141,6 @@ public class BoardFPresenter : MonoBehaviour
         int maxCount = _deploymentService.GetMaxDeploymentCount();
 
         // 2. 傳遞給 View 顯示
-        view.UpdateDeploymentInfo(currentCount, maxCount);
+        _view.UpdateDeploymentInfo(currentCount, maxCount);
     }
 }

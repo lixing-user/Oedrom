@@ -1,13 +1,16 @@
 using System;
 using UnityEngine;
+using Zenject;
 
 /// <summary>
 /// 掛在場景中的資源物件上（必須與其 Collider 同一個 GameObject，OnMouse* 只會送到該物件）。
 /// 作用等同 ShopItem3DClickProxy：把 OnMouseEnter / OnMouseExit 轉成事件。
 /// 同時存放這個物件的顯示設定（名稱、圖示、是否顯示上限），不使用 ScriptableObject。
 /// </summary>
-public class ResourceHoverTarget : MonoBehaviour
+public class ResourceHoverTarget : MonoBehaviour, ITooltipTarget
 {
+    [InjectOptional] private HoverTooltipView _tooltipView;
+
     [SerializeField] private VariableType _type;
     [SerializeField] private string _label;
 
@@ -20,17 +23,35 @@ public class ResourceHoverTarget : MonoBehaviour
 
     /// <summary>已格式化的數值文字，由 SetValue 更新。</summary>
     public string ValueText { get; private set; } = string.Empty;
-
+    public bool IsUI => false;
     public bool IsHovered { get; private set; }
 
-    public event Action<ResourceHoverTarget> OnHoverEntered;
-    public event Action<ResourceHoverTarget> OnHoverExited;
+    public event Action<ITooltipTarget> OnHoverEntered;
+    public event Action<ITooltipTarget> OnHoverExited;
+    public event Action<ITooltipTarget> OnContentChanged;
+
+    private void OnEnable()
+    {
+        _tooltipView?.Register(this);
+    }
+
+    private void Start()
+    {
+        _tooltipView?.Register(this);
+    }
+
+    private void OnDisable()
+    {
+        ClearHover();
+        _tooltipView?.Unregister(this);
+    }
 
     /// <summary>數值一律 Floor 成整數，與 CoinContainer 及資源條的規則一致。</summary>
     public void SetValue(float current, float max)
     {
         int cur = Mathf.FloorToInt(current);
         ValueText = _showMax ? $"{cur} / {Mathf.FloorToInt(max)}" : cur.ToString();
+        OnContentChanged?.Invoke(this);
     }
 
     // 依賴舊版 Input Manager 與 Collider，與 ShopItem3DClickProxy 的前提相同。
@@ -43,12 +64,6 @@ public class ResourceHoverTarget : MonoBehaviour
     }
 
     private void OnMouseExit()
-    {
-        ClearHover();
-    }
-
-    // 物件被停用或銷毀時引擎不會補送 OnMouseExit，這裡自己補
-    private void OnDisable()
     {
         ClearHover();
     }

@@ -1,5 +1,6 @@
-using UnityEngine;
 using System.Collections;
+using System.Linq;
+using UnityEngine;
 using Zenject;
 
 // Application / Phase / MainFirstPhase.cs 
@@ -11,7 +12,10 @@ public class MainFirstPhase : IGamePhaseState
 
     private SignalBus _signalBus;
 
-    private bool _isWaitingForPlayer = true;
+    [Inject] private IHandService _handService;
+
+    // 放牌後停留一下，讓玩家看清楚棋子落下
+    private const float AUTO_SWITCH_DELAY = 0.5f;
     private bool _phaseSkipped = false;
 
     #region 介面實作
@@ -25,6 +29,7 @@ public class MainFirstPhase : IGamePhaseState
         Debug.Log("[MainPhase1] === 進入主要階段1（卡牌放置） ===");
 
         _model.CanProgressToNextPhase = false;
+        _phaseSkipped = false;
 
         _signalBus.Subscribe<PieceSpawnedSignal>(OnCardPlaced);
 
@@ -34,6 +39,11 @@ public class MainFirstPhase : IGamePhaseState
             _model.CanProgressToNextPhase = true;
             _machine.ChangePhase(GamePhaseState.MovementPhase);
             return;
+        }
+
+        if (!_handService.GetHandCards().Any())
+        {
+            ForceMoveToNextPhase();
         }
 
         _machine.StartCoroutine(ExecutePhaseCoroutine());
@@ -73,8 +83,7 @@ public class MainFirstPhase : IGamePhaseState
     {
         if (_model.HasPlacedCardThisTurn)
         {
-            _facade.DisableCardInput();
-            _model.CanSwitchToCardPlacement = false;
+            LockCardInput();
             Debug.Log("[MainPhase1] 已放置卡牌，鎖定卡牌輸入");
         }
 
@@ -85,6 +94,33 @@ public class MainFirstPhase : IGamePhaseState
         _machine.ChangePhase(GamePhaseState.MovementPhase);
         Debug.Log("[MainPhase1] === 主要階段1結束，進入移動階段 ===");
     }
+
+    private IEnumerator AutoSwitchToMovement(int version)
+    {
+        yield return new WaitForSeconds(AUTO_SWITCH_DELAY);
+
+        while (_machine.IsCurrent(version) && !_model.CanSwitchToMovement)
+            yield return null;
+
+        if (_machine.IsCurrent(version))
+            SwitchToMovementPhase();
+    }
+
+    private void ForceMoveToNextPhase()
+    {
+        Debug.Log("[MainPhase1] 手牌為空，自動進入移動階段");
+        _phaseSkipped = true;
+        _facade.EnableAllInput();   // MovementPhase 不會自己開啟輸入
+        LockCardInput();
+        SwitchToMovementPhase();
+        return;
+    }
+
+    private void LockCardInput()
+    {
+        _facade.DisableCardInput();
+        _model.CanSwitchToCardPlacement = false;
+    }
     #endregion
 
     #region 信號處理
@@ -94,9 +130,10 @@ public class MainFirstPhase : IGamePhaseState
         _model.HasPlacedCardThisTurn = true;
         Debug.Log($"[MainPhase1] 已放置卡牌 #{_model.PlacedCardCount}");
 
-        _facade.DisableCardInput();
-        _model.CanSwitchToCardPlacement = false;
+        LockCardInput();
         Debug.Log("[MainPhase1] 已達到放置上限，立刻鎖定卡牌輸入");
+
+        _machine.StartCoroutine(AutoSwitchToMovement(_machine.PhaseVersion));
     }
     #endregion
 }

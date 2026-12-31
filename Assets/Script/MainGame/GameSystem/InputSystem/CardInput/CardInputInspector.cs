@@ -8,7 +8,7 @@ public enum CardState { Idle, Hover, Dragging }
 
 
 //原本的ObjectCard，掛載在各個棋子prefab上
-public class CardInputInspector : MonoBehaviour, IDragHandler, IPointerDownHandler, IPointerUpHandler
+public class CardInputInspector : MonoBehaviour, IDragHandler, IPointerDownHandler, IPointerUpHandler, IPointerEnterHandler, IPointerExitHandler
 {
     [Inject] private ICardInputManager _inputManager;
 
@@ -21,6 +21,7 @@ public class CardInputInspector : MonoBehaviour, IDragHandler, IPointerDownHandl
     private CardFacade _cachedFacade;  // 緩存 Facade
 
 
+    private void Awake() => _cachedFacade = GetComponent<CardFacade>();
     private void Start()
     {
         if (mainCamera == null) mainCamera = Camera.main;
@@ -29,9 +30,21 @@ public class CardInputInspector : MonoBehaviour, IDragHandler, IPointerDownHandl
         _cachedCardID = _cachedFacade?.GetModelId();
         _cachedFacade = GetComponent<CardFacade>();
     }
-
+    private void OnDisable() { if (_cachedFacade != null) _cachedFacade.SetHovered(false); }
 
     #region 業務邏輯
+    public void OnPointerEnter(PointerEventData e)
+    {
+        if (!_inputManager.IsCardInputEnabled || _inputManager.HasActiveCardInput) return;
+        _cachedFacade.SetHovered(true);
+        _inputManager.OnCardPointerEnter(_cachedFacade?.GetModelId() ?? CardID.Empty);
+    }
+    public void OnPointerExit(PointerEventData e)
+    {
+        _cachedFacade?.SetHovered(false);
+        _inputManager?.OnCardPointerExit(_cachedFacade?.GetModelId() ?? CardID.Empty);
+    }
+
     public void OnPointerDown(PointerEventData eventData)
     {
         Debug.Log($"============ OnPointerDown 觸發! GameObject: {gameObject.name} ============");

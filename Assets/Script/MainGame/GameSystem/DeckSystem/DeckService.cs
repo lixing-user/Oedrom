@@ -182,15 +182,17 @@ public class DeckService : IDeckService
     private int DiscardFromCandidates(List<HandCard> candidates, int count)
     {
         int toRemove = Mathf.Min(count, candidates.Count);
+        if (toRemove <= 0) return 0;
 
-        // 部分 Fisher-Yates：每輪從剩餘候選中抽一張，不會重複
+        var ids = new List<CardID>(toRemove);
         for (int i = 0; i < toRemove; i++)
         {
-            int j = UnityEngine.Random.Range(i, candidates.Count);
+            int j = Random.Range(i, candidates.Count);
             (candidates[i], candidates[j]) = (candidates[j], candidates[i]);
-
-            _handService.RemoveCard(candidates[i].CardId, RemovalReason.Discarded);
+            ids.Add(candidates[i].CardId);
         }
+
+        _handService.RemoveCards(ids, RemovalReason.Discarded);
 
         Debug.Log($"[DeckService] 棄置 {toRemove} 張牌（要求 {count} 張）");
         return toRemove;

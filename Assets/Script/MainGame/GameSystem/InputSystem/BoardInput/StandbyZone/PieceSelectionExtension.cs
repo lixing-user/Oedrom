@@ -63,7 +63,7 @@ public class BoardPieceSelectionExtension : IPieceSelectionExtension
         }
 
         var piece = _board.GetPieceById(pieceId);
-        if (piece == null)
+        if (piece == null || piece.CurrentPosition == null || piece.State != PieceState.OnBoard)
             return false;
 
         // 只處理在棋盤上的棋子

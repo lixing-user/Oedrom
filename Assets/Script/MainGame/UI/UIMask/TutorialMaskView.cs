@@ -48,12 +48,14 @@ public class TutorialMaskView : MonoBehaviour
 
     public void Show()
     {
+        if(_maskCanvasGroup == null) return;
         _maskCanvasGroup.alpha = 1f;
         _maskCanvasGroup.blocksRaycasts = true;
     }
 
     public void Hide()
     {
+        if(_maskCanvasGroup == null) return;
         _maskCanvasGroup.alpha = 0f;
         _maskCanvasGroup.blocksRaycasts = false;
     }

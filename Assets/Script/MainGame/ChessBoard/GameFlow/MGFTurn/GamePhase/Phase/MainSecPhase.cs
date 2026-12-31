@@ -54,6 +54,9 @@ public class MainSecPhase : IGamePhaseState
     {
         Debug.Log("[MainPhase2] === 離開主要階段2 ===");
 
+        _isWaitingForEventUI = false;
+        _isWaitingForSceneReturn = false;
+
         _signalBus.Unsubscribe<SceneReactivatedSignal>(OnSceneReactivated);
         _signalBus.Unsubscribe<GameSessionStateChangedSignal>(OnSessionStateChanged);
         _signalBus.Unsubscribe<RandomEventConfirmedSignal>(OnEventConfirmed);
@@ -92,7 +95,7 @@ public class MainSecPhase : IGamePhaseState
         // === 步驟 2：根據事件類型觸發對應流程 ===
         if (eventType == ResolutionType.None)
         {
-            Debug.Log("[MainPhase2] 無事件觸發，直接進入結束階段");
+            Debug.Log("[MainPhase2] 無事件觸發，進入結算階段");
             SwitchToNextPhase();
             yield break; // 直接結束協程
         }

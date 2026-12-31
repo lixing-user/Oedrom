@@ -7,6 +7,7 @@ using Zenject;
 public interface IBoardVisualizer
 {
     void HighlightTiles(List<Vector2Int> moves);
+    void ShowMarks(IReadOnlyDictionary<Vector2Int, TileMarks> marks);
     void RemoveHighlightTiles();
     void UpdateHoverTiles(Vector2Int hitPosition);
     void RemoveHoverTile();
@@ -23,8 +24,8 @@ public class BoardVisualizer : IBoardVisualizer
     private Dictionary<Vector2Int, TileView> _tileCache = new Dictionary<Vector2Int, TileView>();
 
     private Vector2Int? previousHoverTile;
-    private List<Vector2Int> _currentHighlights = new();
-    private List<Vector2Int> _persistentHighlights = new();
+    private readonly Dictionary<Vector2Int, TileMarks> _transientMarks = new();  // 選棋 / 檢視
+    private readonly HashSet<Vector2Int> _persistentHighlights = new();          // 教學常駐
 
     private bool _isInitialized = false;
 
@@ -54,31 +55,41 @@ public class BoardVisualizer : IBoardVisualizer
 
     #region 核心業務方法
 
-    #region 一般遊玩高光 (暫時性)
+    #region 一般遊玩高光 
+    /// <summary>只顯示可移動高光（敵棋檢視用）。</summary>
     public void HighlightTiles(List<Vector2Int> moves)
+    {
+        var marks = new Dictionary<Vector2Int, TileMarks>();
+        foreach (var move in moves)
+        {
+            marks[move] = TileMarks.Move;
+        }
+        ShowMarks(marks);
+    }
+
+    /// <summary>整批替換暫時標記。</summary>
+    public void ShowMarks(IReadOnlyDictionary<Vector2Int, TileMarks> marks)
     {
         EnsureInitialized();
         RemoveHighlightTiles();
 
-        foreach (var move in moves)
+        foreach (var pair in marks)
         {
-            SetTileHighlightLayer(move, true);
+            _transientMarks[pair.Key] = pair.Value;
+            Refresh(pair.Key);
         }
-        _currentHighlights = new List<Vector2Int>(moves);
     }
 
     public void RemoveHighlightTiles()
     {
         EnsureInitialized();
 
-        foreach (var pos in _currentHighlights)
+        var cleared = new List<Vector2Int>(_transientMarks.Keys);
+        _transientMarks.Clear();
+        foreach (var pos in cleared)
         {
-            if (!_persistentHighlights.Contains(pos))
-            {
-                SetTileHighlightLayer(pos, false);
-            }
+            Refresh(pos);
         }
-        _currentHighlights.Clear();
     }
     #endregion
 
@@ -90,24 +101,22 @@ public class BoardVisualizer : IBoardVisualizer
 
         foreach (var move in moves)
         {
-            SetTileHighlightLayer(move, true);
+            _persistentHighlights.Add(move);
+            Refresh(move);
         }
-        _persistentHighlights = new List<Vector2Int>(moves);
         Debug.Log($"[BoardVisualizer] 設定了 {_persistentHighlights.Count} 個常駐高光");
     }
 
     public void ClearPersistentHighlights()
     {
         EnsureInitialized();
-        foreach (var pos in _persistentHighlights)
-        {
-            // 核心邏輯：如果玩家剛好也選中這個格子(在暫時高光內)，就保留高光
-            if (!_currentHighlights.Contains(pos))
-            {
-                SetTileHighlightLayer(pos, false);
-            }
-        }
+
+        var cleared = new List<Vector2Int>(_persistentHighlights);
         _persistentHighlights.Clear();
+        foreach (var pos in cleared)
+        {
+            Refresh(pos);
+        }
         Debug.Log("[BoardVisualizer] 已清除常駐高光");
     }
     #endregion
@@ -158,13 +167,14 @@ public class BoardVisualizer : IBoardVisualizer
     }
     #endregion
 
-    private void SetTileHighlightLayer(Vector2Int pos, bool isHighlight)
+    // 某格的最終外觀 = 暫時標記 + 常駐高光
+    private void Refresh(Vector2Int pos)
     {
-        if (_tileCache.TryGetValue(pos, out TileView tileObj))
-        {
-            //tileObj.gameObject.layer = LayerMask.NameToLayer(isHighlight ? "Highlight" : "Tiles");
-            tileObj.SetHighlight(isHighlight);
-        }
+        if (!_tileCache.TryGetValue(pos, out TileView tile)) return;
+
+        _transientMarks.TryGetValue(pos, out TileMarks marks);
+        if (_persistentHighlights.Contains(pos)) marks |= TileMarks.Move;
+        tile.SetMarks(marks);
     }
     #endregion
 
@@ -184,7 +194,6 @@ public class BoardVisualizer : IBoardVisualizer
             for (int y = 0; y < _board.BoardSizeY; y++)
             {
                 // 直接從 TileGenerator 獲取（需要先添加這個方法）
-                //GameObject tileObj = GetTileObjectDirect(x, y);
                 TileView tileObj = GetTileObjectDirect(x, y);
 
                 if (tileObj != null)
@@ -238,5 +247,4 @@ public class BoardVisualizer : IBoardVisualizer
         return colliders.Length > 0 ? colliders[0].GetComponent<TileView>() : null;
     }
     #endregion
-
 }

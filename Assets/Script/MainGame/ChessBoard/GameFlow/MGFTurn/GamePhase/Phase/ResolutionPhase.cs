@@ -15,14 +15,14 @@ public class ResolutionPhase : IGamePhaseState
 {
     [Inject] private ICameraPresenter _cameraPresenter;
     [Inject] private IMoveHandler _moveHandler;
-    [Inject] private GameBoard<TerrainTile> _board;
     [Inject] private readonly CoroutineService _coroutineService;
     [Inject] private readonly ICombatModifierService _combatModifier;
+    [Inject] private readonly IHandService _handService;
+    [InjectOptional] private readonly IHandOverflowDiscardHandler _overflowDiscardHandler;
 
     private GamePhaseStateMachine _machine;
     private GamePhaseModel _model;
     private GamePhaseFacade _facade;
-    private SignalBus _signalBus;
 
     #region 介面實作
     public void OnEnter(GamePhaseStateMachine machine)
@@ -30,7 +30,6 @@ public class ResolutionPhase : IGamePhaseState
         _machine = machine;
         _model = machine.GetModel();
         _facade = machine.GetFacade();
-        _signalBus = machine.GetSignalBus();
 
         Debug.Log("[ResolutionPhase] === 進入結算階段 ===");
         Debug.Log($"  → 結算類型: {_model.CurrentResolutionType}");
@@ -43,6 +42,8 @@ public class ResolutionPhase : IGamePhaseState
     public void OnExit(GamePhaseStateMachine machine)
     {
         Debug.Log("[ResolutionPhase] === 離開結算階段 ===");
+
+        _overflowDiscardHandler?.ForceCancel();
 
         _model.PendingBattle = null;
         _model.PendingBattleResult = null;
@@ -67,6 +68,7 @@ public class ResolutionPhase : IGamePhaseState
         _facade.DisableAllInput();
         yield return new WaitForSeconds(0.3f);
 
+        // === 步驟 1：執行戰鬥 / 商店 / 隨機事件結算 ===
         if (_model.CurrentResolutionType != ResolutionType.None)
         {
             yield return ProcessResult(myVersion);
@@ -75,6 +77,14 @@ public class ResolutionPhase : IGamePhaseState
                 Debug.LogWarning("[ResolutionPhase] 當前狀態已被切換，結算流程中斷");
                 yield break;
             }
+        }
+
+        // === 步驟 2：檢查手牌是否超額（必須在事件結算之後，確保民心變動已生效） ===
+        yield return HandleHandOverflowIfNeeded(myVersion);
+        if (!_machine.IsCurrent(myVersion))
+        {
+            Debug.LogWarning("[ResolutionPhase] 手牌超額處理期間狀態已被切換，結算流程中斷");
+            yield break;
         }
 
         yield return new WaitForSeconds(0.5f);
@@ -216,6 +226,42 @@ public class ResolutionPhase : IGamePhaseState
 
         Debug.Log("[ResolutionPhase] 隨機事件結算完畢");
         yield return new WaitForSeconds(0.5f);
+    }
+
+    private IEnumerator HandleHandOverflowIfNeeded(int myVersion)
+    {
+        // 僅在玩家回合處理超額棄牌，避免 AI 回合中途彈出玩家 UI
+        if (_facade.GetCurrentTeam() != Team.White)
+            yield break;
+
+        _handService.SyncHandLimit();
+
+        if (!_handService.IsOverHandLimit())
+            yield break;
+
+        int overflowCount = _handService.GetOverflowCount();
+
+        if (_overflowDiscardHandler == null)
+        {
+            Debug.LogWarning($"[ResolutionPhase] 手牌超額 {overflowCount} 張，但尚未綁定 IHandOverflowDiscardHandler，暫時略過棄牌視窗");
+            yield break;
+        }
+
+        Debug.Log($"[ResolutionPhase] 偵測到手牌超額（{_handService.GetCurrentHandCount()}/{_handService.GetMaxHandSize()}），需棄置 {overflowCount} 張，等待玩家自選棄牌...");
+
+        yield return _overflowDiscardHandler.HandleOverflowAsync(overflowCount);
+
+        if (!_machine.IsCurrent(myVersion))
+            yield break;
+
+        if (_handService.IsOverHandLimit())
+        {
+            Debug.LogWarning($"[ResolutionPhase] 棄牌流程結束後手牌仍超額（{_handService.GetCurrentHandCount()}/{_handService.GetMaxHandSize()}），請檢查棄牌面板驗證邏輯");
+        }
+        else
+        {
+            Debug.Log($"[ResolutionPhase] 超額棄牌完成，目前手牌：{_handService.GetCurrentHandCount()}/{_handService.GetMaxHandSize()}");
+        }
     }
     #endregion
 

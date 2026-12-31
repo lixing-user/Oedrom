@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StoryChapterConfig
   chapterId: Escaped_Script
   chapterName: EscapeBattle
-  dialogueFile: {fileID: 4900000, guid: 124f2c156097f5d4097acc84ba33a769, type: 3}
+  dialogueFile: {fileID: 4900000, guid: 3129c9555edb37940b0d82485d1db1ff, type: 3}
   initialBackground: BG_CountrySide
   backgroundSprite:
   - backgroundName: BG_CountrySide

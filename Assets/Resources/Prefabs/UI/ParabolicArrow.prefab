@@ -63,9 +63,6 @@ MonoBehaviour:
   CenterCrossSection: 1
   ArcHeight: 2
   ArcLengthSamples: 64
-  UvScrollSpeed: 1
-  UvScrollDirection: {x: -1, y: 0}
-  ScrollBodyUV: 0
   SurfaceLayerMask:
     serializedVersion: 2
     m_Bits: 0
@@ -90,7 +87,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 7c868269539c43042b7fbf2cfbe0423c, type: 3}
       propertyPath: m_LocalScale.z
-      value: 25
+      value: 35
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 7c868269539c43042b7fbf2cfbe0423c, type: 3}
       propertyPath: m_LocalPosition.x
@@ -134,7 +131,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 7c868269539c43042b7fbf2cfbe0423c, type: 3}
       propertyPath: m_ConstrainProportionsScale
-      value: 1
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -7408166617496810590, guid: 7c868269539c43042b7fbf2cfbe0423c, type: 3}
+      propertyPath: m_ConstrainProportionsScale
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 7c868269539c43042b7fbf2cfbe0423c, type: 3}
       propertyPath: m_Name

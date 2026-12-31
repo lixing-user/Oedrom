@@ -3,6 +3,10 @@ using Zenject;
 
 public class HoverTooltipPresenter : MonoBehaviour
 {
+    [Header("3D 資源目標（場景中的四個資源物件）")]
+    [SerializeField] private ResourceHoverTarget[] _resourceTargets;
+
+
     [Inject] private IResourceManager _resources;
     [Inject] private SignalBus _signalBus;
 
@@ -65,7 +69,18 @@ public class HoverTooltipPresenter : MonoBehaviour
     /// </summary>
     private void Push(VariableType type)
     {
-        _view.SetValue(type, _resources.GetVariable(type), _resources.GetMaxValue(type));
+        if (_resourceTargets == null) return;
+
+        float current = _resources.GetVariable(type);
+        float max = _resources.GetMaxValue(type);
+
+        foreach (var target in _resourceTargets)
+        {
+            if (target != null && target.Type == type)
+            {
+                target.SetValue(current, max);
+            }
+        }
     }
     #endregion
 }

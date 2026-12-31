@@ -77,6 +77,12 @@ MonoBehaviour:
   _currentTeam: 0
   _heightReferenceCollider: {fileID: 5608621636775034427}
   _flagMargin: 0.3
+  _visualRoot: {fileID: 3103263419353209144}
+  _hoverEmissionColor: {r: 0.5652901, g: 0.7584905, b: 0.741152, a: 1}
+  _liftHeight: 0.75
+  _liftScale: 1.1
+  _liftDuration: 0.15
+  _dropDuration: 0.12
 --- !u!114 &8863234930984043025
 MonoBehaviour:
   m_ObjectHideFlags: 0

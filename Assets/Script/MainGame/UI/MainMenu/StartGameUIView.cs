@@ -11,17 +11,29 @@ public class StartGameUIView : MonoBehaviour, ISGUIView
 
     void Start()
     {
-        startGameButton.OnClicked += () => OnStartGameClicked?.Invoke();
-        loadGameButton.OnClicked += () => OnLoadGameClicked?.Invoke();
+        startGameButton.OnClicked += HandleStartGameClicked;
+        loadGameButton.OnClicked += HandleLoadGameClicked;
         BindDebugButton();
     }
 
     void OnDestroy()
     {
-        startGameButton.OnClicked -= () => OnStartGameClicked?.Invoke();
-        loadGameButton.OnClicked -= () => OnLoadGameClicked?.Invoke();
+        startGameButton.OnClicked -= HandleStartGameClicked;
+        loadGameButton.OnClicked -= HandleLoadGameClicked;
         UnbindDebugButton();
     }
+
+    #region Event Handlers
+    private void HandleStartGameClicked()
+    {
+        OnStartGameClicked?.Invoke();
+    }
+
+    private void HandleLoadGameClicked()
+    {
+        OnLoadGameClicked?.Invoke();
+    }
+    #endregion
 
     #region Debug¡]¥¼¨Ó§R°£
     [SerializeField] private ButtonView DebugRunButton;
@@ -30,11 +42,16 @@ public class StartGameUIView : MonoBehaviour, ISGUIView
 
     private void BindDebugButton()
     {
-        DebugRunButton.OnClicked += () => OnDebugRunClicked?.Invoke();
+        DebugRunButton.OnClicked += HandleDebugRunClicked;
     }
     private void UnbindDebugButton()
     {
-        DebugRunButton.OnClicked -= () => OnDebugRunClicked?.Invoke();
+        DebugRunButton.OnClicked -= HandleDebugRunClicked;
+    }
+
+    private void HandleDebugRunClicked()
+    {
+        OnDebugRunClicked?.Invoke();
     }
     #endregion
 }

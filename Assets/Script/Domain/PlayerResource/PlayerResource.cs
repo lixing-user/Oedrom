@@ -91,6 +91,15 @@ public class PlayerResource
         }
     }
 
+    public bool TrySpendMorale(float amount)
+    {
+        if (amount <= 0f || Morale < amount)
+            return false;
+
+        AdjustMorale(-amount);
+        return true;
+    }
+
     public void AdjustPopularity(float amount)
     {
         float oldValue = popularity;
@@ -104,6 +113,15 @@ public class PlayerResource
             // 人氣變化是領域邏輯的一部分，應該觸發相關事件
             AddDomainEvent(new PopularityChangedDomainEvent(popularity));
         }
+    }
+
+    public bool TrySpendPopularity(float amount)
+    {
+        if (amount <= 0f || Popularity < amount)
+            return false;
+
+        AdjustPopularity(-amount);
+        return true;
     }
 
     public void AdjustSupply(float amount)
@@ -134,6 +152,15 @@ public class PlayerResource
             AddDomainEvent(new ResourceChangedDomainEvent(
                 VariableType.coin, coin, oldValue));
         }
+    }
+
+    public bool TrySpendCoin(float amount)
+    {
+        if (!HasEnoughCoin(amount))
+            return false;
+
+        AdjustCoin(-amount);
+        return true;
     }
     #endregion
 
@@ -199,12 +226,6 @@ public class PlayerResource
         {
             result = modifier.Apply(result);
         }
-
-        // 方案 B：先加總固定值，再乘總百分比
-        // float totalFlat = applicableModifiers.Sum(m => m.FlatAmount);
-        // float totalPercent = applicableModifiers.Sum(m => m.PercentAmount);
-        // result = (baseValue + totalFlat) * (1f + totalPercent);
-
         return result;
     }
 
@@ -212,15 +233,6 @@ public class PlayerResource
     public bool HasEnoughCoin(float requiredAmount)
     {
         return coin >= requiredAmount;
-    }
-
-    public bool TrySpendCoin(float amount)
-    {
-        if (!HasEnoughCoin(amount))
-            return false;
-
-        AdjustCoin(-amount);
-        return true;
     }
 
     public int CalculateDynamicPrice(int basePrice)

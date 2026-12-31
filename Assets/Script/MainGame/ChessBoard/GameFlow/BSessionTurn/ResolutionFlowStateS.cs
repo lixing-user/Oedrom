@@ -12,7 +12,6 @@ public class ResolutionFlowStateS : IGameFlowState
     private IGameBoard _gameBoard;
     private BattleContextHolder _battleContext;
     private IPieceDeploymentService _deploymentService;
-    private IMoveCounterService _moveCounter;
 
     public ResolutionFlowStateS(
        GameFlowStateMachine flowMachine,
@@ -29,12 +28,9 @@ public class ResolutionFlowStateS : IGameFlowState
         _gameBoard = _container.Resolve<IGameBoard>();
         _battleContext = _container.Resolve<BattleContextHolder>();
         _deploymentService = _container.Resolve<IPieceDeploymentService>();
-        _moveCounter = _container.Resolve<IMoveCounterService>();
 
         _flowFacade = machine.GetFlowFacade();
         _signalBus = machine.GetSignalBus();
-
-
 
         // 執行結算邏輯
         PerformResolution();
@@ -66,11 +62,9 @@ public class ResolutionFlowStateS : IGameFlowState
         Debug.Log($"[CheckPiece] attacker HashCode: {attacker?.GetHashCode()}");
         Debug.Log($"[CheckPiece] defender HashCode: {defender?.GetHashCode()}");
 
-        //if (attacker == null || defender == null) return false;
         bool attackerDead = (attacker == null || attacker.IsCaptured);
         bool defenderDead = (defender == null || defender.IsCaptured);
 
-        //if (attacker.IsCaptured || defender.IsCaptured)
         if (attackerDead || defenderDead)
         {
             if (attackerDead)
@@ -104,7 +98,6 @@ public class ResolutionFlowStateS : IGameFlowState
         if (gameEnded)
         {
             Debug.Log($"[Resolution] {winner} 勝出，等待視覺層演出...");
-            // 【關鍵修改】：不直接結算，而是發出視覺演出請求！
             _signalBus.Subscribe<CheckmateVisualCompletedSignal>(OnVisualCompleted);
             _signalBus.Fire(new CheckmateOccurredSignal(winner, reason));
             return; // 暫停往下執行，等待 OnVisualCompleted 被喚醒
@@ -121,23 +114,6 @@ public class ResolutionFlowStateS : IGameFlowState
         Debug.Log("[Resolution] 收到視覺演出完畢通知，執行最終結算！");
 
         HandleGameEndResources(signal.WinnerTeam);
-
-        var battleType = _battleContext.CurrentBattle?.BattleType;
-        if (signal.WinnerTeam == Team.White && (battleType != BattleType.Loot && battleType != BattleType.Event))
-        {
-            Debug.Log("[Resolution] 白方獲勝且非搶劫戰，觸發獎勵顯示");
-            _signalBus.Fire<ShowRewardRequestedSignal>();
-
-            if (_moveCounter.IsWithinLimit())
-            {
-                Debug.Log("[Resolution] 白方獲勝且『步數未耗盡』，解鎖特殊獎勵/追擊戰資格！");
-                _signalBus.Fire<ShowChaseBattleRequestedSignal>();
-            }
-            else
-            {
-                Debug.Log("[Resolution] 白方獲勝但『步數已耗盡』，失去追擊戰資格。");
-            }
-        }
 
         _flowMachine.ChangeState(GameFlow.GameEnd);
         _signalBus.Fire(new GameEndedSignal(signal.WinnerTeam, signal.Reason));

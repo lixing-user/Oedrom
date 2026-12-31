@@ -2,6 +2,7 @@ using DG.Tweening;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -56,6 +57,7 @@ public class StoryLayoutView : MonoBehaviour, IStoryView, IStoryStageView
     [SerializeField] public PanelViewS logPanel; // Panel to display History dialogue log
     [SerializeField] public TMP_Text logPanelText;
     [SerializeField] private ScrollRect logScrollRect;
+    [SerializeField] private float logNameGap = 20f;
 
     [Header("SettingPanel")]
     [SerializeField] public PanelViewS quitPanel;
@@ -91,6 +93,8 @@ public class StoryLayoutView : MonoBehaviour, IStoryView, IStoryStageView
     private Coroutine _cgFadeRoutine;
     private TypewriterEffect _typewriter;
     private readonly HashSet<string> _layoutWarned = new();
+    private readonly HashSet<string> _logNames = new();
+    private readonly StringBuilder _logBuilder = new();
 
     private static void Tint(Image img, Color tint) { tint.a = img.color.a; img.color = tint; }
     #endregion
@@ -462,20 +466,33 @@ public class StoryLayoutView : MonoBehaviour, IStoryView, IStoryStageView
     #endregion
 
     #region IStoryView 互動界面
-    public void ShowLogPanel(System.Collections.Generic.List<DialogueHistoryLine> history)
+    public void ShowLogPanel(List<DialogueHistoryLine> history)
     {
         logPanel.Show();
-        logPanelText.text = "";
+
+        // 1. 名字欄寬度 = 最寬的名字 + 間距（每個名字只量一次）
+        _logNames.Clear();
+        float nameWidth = 0f;
         foreach (var line in history)
         {
-            logPanelText.text += $"{line.character}: {line.content}\n";
+            if (string.IsNullOrEmpty(line.character) || !_logNames.Add(line.character)) continue;
+            nameWidth = Mathf.Max(nameWidth, logPanelText.GetPreferredValues(line.character).x);
         }
+        int indent = Mathf.CeilToInt(nameWidth + logNameGap);
+
+        // 2. 整段縮進 → 名字拉回最左 → 台詞從縮進處開始
+        _logBuilder.Clear();
+        _logBuilder.Append($"<indent={indent}>");
+        foreach (var line in history)
+        {
+            if (!string.IsNullOrEmpty(line.character))
+                _logBuilder.Append($"<pos=0>{line.character}<pos={indent}>");
+            _logBuilder.Append(line.content).Append('\n');
+        }
+        logPanelText.text = _logBuilder.ToString();
 
         Canvas.ForceUpdateCanvases();
-        if (logScrollRect != null)
-        {
-            logScrollRect.verticalNormalizedPosition = 0f;
-        }
+        if (logScrollRect != null) logScrollRect.verticalNormalizedPosition = 0f;
     }
     public void HideLogPanel()
     {

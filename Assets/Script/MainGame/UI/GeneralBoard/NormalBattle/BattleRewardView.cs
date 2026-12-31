@@ -17,6 +17,7 @@ public class BattleRewardView : MonoBehaviour
 
     [Header("Card Reward Slot")]
     [SerializeField] private Transform slotsParent;
+    [SerializeField] private TMP_Text selectionCountText; // 顯示「已選取：x/y」
 
     [Header("Morale Info")]
     [SerializeField] private GameObject moraleContainer;
@@ -39,18 +40,15 @@ public class BattleRewardView : MonoBehaviour
 
     public event Action<PieceID, bool> OnSlotToggled;
     public event Action OnConfirmClicked;
-    //public event Action OnBackClicked;
 
 
     private void Start()
     {
         confirmRewardButton.OnClicked += HandleConfirmClicked;
-        //rewardPanel.OnBackRequested += () => OnBackClicked?.Invoke();
     }
     private void OnDestroy()
     {
         confirmRewardButton.OnClicked -= HandleConfirmClicked;
-        //rewardPanel.OnBackRequested -= () => OnBackClicked?.Invoke();
 
         foreach (var slot in _activeSlots)
         {
@@ -99,6 +97,22 @@ public class BattleRewardView : MonoBehaviour
         }
 
         LayoutRebuilder.ForceRebuildLayoutImmediate(slotsParent as RectTransform);
+    }
+
+    public void UpdateSelectionState(int selected, int maxSelectable)
+    {
+        // 沒有卡牌獎勵時隱藏文字
+        selectionCountText.gameObject.SetActive(_activeSlots.Count > 0);
+        selectionCountText.text = maxSelectable > 0
+            ? $"已選取：{selected}/{maxSelectable}"
+            : "已選取：0/0（手牌已滿）";
+
+        // 選滿後鎖住未選的卡片，已選的仍可取消
+        bool canSelectMore = selected < maxSelectable;
+        foreach (var slot in _activeSlots)
+        {
+            slot.SetInteractable(slot.IsSelected || canSelectMore);
+        }
     }
 
     private void ClearSlots()

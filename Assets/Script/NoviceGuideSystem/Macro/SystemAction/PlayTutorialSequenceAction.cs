@@ -6,16 +6,24 @@ public class PlayTutorialSequenceAction : MacroActionSO
     public string SequenceId;
     public TutorialStep[] Steps; // 放入具體的微觀步驟
 
+    [Tooltip("若此 Action 與切換場景動作同幀執行，勾選此項強制寫入跨場景暫存，不依賴 IsTransitioning 時序")]
+    public bool DeferToNextScene = false;
+
     public override void Execute(ProjectGameActionContext context)
     {
-        if (context.SceneTransitionTracker != null && context.SceneTransitionTracker.IsTransitioning)
+        bool shouldDefer = DeferToNextScene ||
+            (context.SceneTransitionTracker != null && context.SceneTransitionTracker.IsTransitioning);
+
+        if (shouldDefer)
         {
-            // 情況 A：正在切換場景 (例如準備進戰鬥)
-            // 將教學存入暫存器，等待新場景的 Runner 醒來領取
             if (context.PendingTutorialContext != null)
             {
                 context.PendingTutorialContext.SetPendingSequence(SequenceId, Steps);
-                Debug.Log($"[Action] 場景切換中，已將微觀教學 '{SequenceId}' 放入跨場景排程。");
+                Debug.Log($"[Action] 已將微觀教學 '{SequenceId}' 放入 PendingTutorialContext 跨場景排程。");
+            }
+            else
+            {
+                Debug.LogError($"[Action] PendingTutorialContext 為 null，無法排程跨場景教學 '{SequenceId}'！");
             }
         }
         else
@@ -25,9 +33,7 @@ public class PlayTutorialSequenceAction : MacroActionSO
                 SequenceId = SequenceId,
                 Steps = Steps
             });
-            Debug.Log($"[Action] 已將微觀教學 '{SequenceId}' 加入排程，等待場景就緒。");
+            Debug.Log($"[Action] 直接發射即時訊號 PlayTutorialSequenceSignal: '{SequenceId}'（非跨場景排程）。");
         }
-           
-        //context.PendingTutorialContext.SetPendingSequence(SequenceId, Steps);
     }
 }

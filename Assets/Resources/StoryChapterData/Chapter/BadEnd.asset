@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StoryChapterConfig
   chapterId: BadEnd_Script
   chapterName: BadEnd
-  dialogueFile: {fileID: 4900000, guid: 9b4465eb3dab7a6438a3d9112661a534, type: 3}
+  dialogueFile: {fileID: 4900000, guid: 3129c9555edb37940b0d82485d1db1ff, type: 3}
   initialBackground: BG_BattleField
   backgroundSprite:
   - backgroundName: BG_BattleField
@@ -23,5 +23,8 @@ MonoBehaviour:
   cgSprites:
   - cgName: CG_Dark
     sprite: {fileID: -1371611340, guid: 785d25007f59cd4408b3cf01eb208ca6, type: 3}
+  initialBgm: 
+  bgmClips: []
+  sfxClips: []
   phaseSequence: 02000000
   nextChapter: {fileID: 0}

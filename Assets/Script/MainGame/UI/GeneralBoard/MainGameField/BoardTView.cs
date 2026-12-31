@@ -48,31 +48,58 @@ public class BoardTView : MonoBehaviour, IBoardTView
     #region ªì©l¤Æ&¸j©w
     void Start()
     {
-        battleEventButton.OnClicked += () => OnBattleConfirmed?.Invoke();
-        shopEventButton.OnClicked += () => OnShopEntered?.Invoke();
+        battleEventButton.OnClicked += OnBattleConfirmedHandler;
+        shopEventButton.OnClicked += OnShopEnteredHandler;
 
-        backToLobbyRequestButton.OnClicked += () => OnBackToLobbyRequest?.Invoke();
-        backToLobbyButton.OnClicked += () => OnBackToLobbyConfirmed?.Invoke();
-        guideButton.OnClicked += () => OnGuideClicked?.Invoke();
+        backToLobbyRequestButton.OnClicked += OnBackToLobbyRequestHandler;
+        backToLobbyButton.OnClicked += OnBackToLobbyConfirmedHandler;
+        guideButton.OnClicked += OnGuideClickedHandler;
 
-        battleEventUI.OnBackRequested += () => OnBackClicked?.Invoke();
-        shopEventUI.OnBackRequested += () => OnBackClicked?.Invoke();
-        randomEventUI.OnBackRequested += () => OnBackClicked?.Invoke();
-        backToLobbyUI.OnBackRequested += () => OnBackClicked?.Invoke();
+        battleEventUI.OnBackRequested += OnBackClickedHandler;
+        shopEventUI.OnBackRequested += OnBackClickedHandler;
+        randomEventUI.OnBackRequested += OnBackClickedHandler;
+        backToLobbyUI.OnBackRequested += OnBackClickedHandler;
     }
     void OnDestroy()
     {
-        battleEventButton.OnClicked -= () => OnBattleConfirmed?.Invoke();
-        shopEventButton.OnClicked -= () => OnShopEntered?.Invoke();
+        battleEventButton.OnClicked -= OnBattleConfirmedHandler;
+        shopEventButton.OnClicked -= OnShopEnteredHandler;
 
-        backToLobbyRequestButton.OnClicked -= () => OnBackToLobbyRequest?.Invoke();
-        backToLobbyButton.OnClicked -= () => OnBackToLobbyConfirmed?.Invoke();
-        guideButton.OnClicked -= () => OnGuideClicked?.Invoke();
+        backToLobbyRequestButton.OnClicked -= OnBackToLobbyRequestHandler;
+        backToLobbyButton.OnClicked -= OnBackToLobbyConfirmedHandler;
+        guideButton.OnClicked -= OnGuideClickedHandler;
 
-        battleEventUI.OnBackRequested -= () => OnBackClicked?.Invoke();
-        shopEventUI.OnBackRequested -= () => OnBackClicked?.Invoke();
-        randomEventUI.OnBackRequested -= () => OnBackClicked?.Invoke();
-        backToLobbyUI.OnBackRequested -= () => OnBackClicked?.Invoke();
+        battleEventUI.OnBackRequested -= OnBackClickedHandler;
+        shopEventUI.OnBackRequested -= OnBackClickedHandler;
+        randomEventUI.OnBackRequested -= OnBackClickedHandler;
+        backToLobbyUI.OnBackRequested -= OnBackClickedHandler;
+    }
+    #endregion
+
+    #region Event Handlers
+    private void OnBattleConfirmedHandler()
+    {
+        OnBattleConfirmed?.Invoke();
+    }
+    private void OnShopEnteredHandler()
+    {
+        OnShopEntered?.Invoke();
+    }
+    private void OnBackToLobbyRequestHandler()
+    {
+        OnBackToLobbyRequest?.Invoke();
+    }
+    private void OnBackToLobbyConfirmedHandler()
+    {
+        OnBackToLobbyConfirmed?.Invoke();
+    }
+    private void OnGuideClickedHandler()
+    {
+        OnGuideClicked?.Invoke();
+    }
+    private void OnBackClickedHandler()
+    {
+        OnBackClicked?.Invoke();
     }
     #endregion
 

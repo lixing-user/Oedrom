@@ -13,11 +13,6 @@ public class ChessboardCInstaller : MonoInstaller
 
         #region Board Initialize
         Container.Bind<IBoardInitializationService>().To<BoardInitializeServiceC>().AsSingle();
-
-        //Container.BindInterfacesAndSelfTo<BattleResetCoordinator>().AsSingle();
-        //Container.Bind<IBattleStateRestorer>().To<StaticBattleRestorer>().AsSingle();
-        //Container.Bind<IRewindVisualPresenter>().To<RewindVisualDirector>().AsSingle();
-        //Container.Bind<RewindTransitionView>().FromComponentInHierarchy().AsSingle();
         #endregion
 
         #region AI System
@@ -27,6 +22,7 @@ public class ChessboardCInstaller : MonoInstaller
        .NonLazy();
 
         Container.Bind<IAIService>().To<AIService>().AsSingle();
+        Container.BindInstance(AIServiceConfig.StandardChess).AsSingle();
         Container.Bind<IBoardStateSnapshot>().To<BoardStateSnapshotProvider>().AsSingle();
         Container.Bind<FENAdapter>().AsSingle();
         #endregion

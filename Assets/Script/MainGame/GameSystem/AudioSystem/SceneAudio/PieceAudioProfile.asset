@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9cfa8b2eb225f1642bfb349bcf0c1719, type: 3}
+  m_Name: PieceAudioProfile
+  m_EditorClassIdentifier: Assembly-CSharp::PieceAudioProfile
+  pieceHover:
+    clips:
+    - {fileID: 8300000, guid: 4b594ae65536f454dbda1b513dd794a5, type: 3}
+    volume: 1
+    pitchMin: 0.95
+    pitchMax: 1.05
+  pieceGrab:
+    clips: []
+    volume: 1
+    pitchMin: 0.95
+    pitchMax: 1.05
+  piecePlace:
+    clips: []
+    volume: 1
+    pitchMin: 0.95
+    pitchMax: 1.05
+  pieceLand:
+    clips:
+    - {fileID: 0}
+    volume: 1
+    pitchMin: 0.95
+    pitchMax: 1.05
+  pieceCapture:
+    clips: []
+    volume: 1
+    pitchMin: 0.95
+    pitchMax: 1.05
+  pieceCaptured:
+    clips: []
+    volume: 1
+    pitchMin: 0.95
+    pitchMax: 1.05
+  pieceSwap:
+    clips: []
+    volume: 1
+    pitchMin: 0.95
+    pitchMax: 1.05
+  hoverMinInterval: 0.08

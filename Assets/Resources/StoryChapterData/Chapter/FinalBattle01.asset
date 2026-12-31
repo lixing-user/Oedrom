@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StoryChapterConfig
   chapterId: FinalBattle_Script_01
   chapterName: FinalBattle01
-  dialogueFile: {fileID: 4900000, guid: 7fa909ac0e5ab5e489e346f98aaffd44, type: 3}
+  dialogueFile: {fileID: 4900000, guid: 3129c9555edb37940b0d82485d1db1ff, type: 3}
   initialBackground: BG_Campfire
   backgroundSprite:
   - backgroundName: BG_Campfire
@@ -30,5 +30,8 @@ MonoBehaviour:
   cgSprites:
   - cgName: CG_Dark
     sprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
+  initialBgm: 
+  bgmClips: []
+  sfxClips: []
   phaseSequence: 01000000
   nextChapter: {fileID: 11400000, guid: 8f4d7bead64010c41b22e181c9383a0c, type: 2}

@@ -1,19 +1,37 @@
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Serialization;
+using DG.Tweening;
 using Zenject;
+
+[System.Flags]
+public enum TileMarks
+{
+    None = 0,
+    Move = 1,     // 可移動
+    Attack = 2,   // 可吃子
+    Danger = 4,   // 落點在敵方攻擊範圍
+}
 
 public class TileView : MonoBehaviour
 {
     [Header("子物件")]
-    [SerializeField] private Transform _visual;            // 新 prefab
-    [SerializeField] private GameObject _hoverIndicator;   // 沿用的 indicator
+    [FormerlySerializedAs("_visual")]
+    [SerializeField] private Transform _highlight;             // 新 prefab
+    [SerializeField] private Transform _attack;
+    [SerializeField] private Transform _danger;
 
-    [Header("模型原生尺寸（scale=1 時的 XZ 邊長）")]
-    [SerializeField] private float _visualNativeSize = 1f;
+    [Header("Hover")]
+    [SerializeField] private GameObject _hoverIndicator;   // 沿用的 indicator
     [SerializeField] private float _hoverSizeRatio = 1f;
 
     [Header("Collider")]
     [SerializeField] private float _colliderHeight = 1f;
+
+    [Header("Attack Hover 跳動")]
+    [SerializeField] private float _attackPopScale = 1.18f;
+    [SerializeField] private float _attackPopUpDuration = 0.08f;
+    [SerializeField] private float _attackPopDownDuration = 0.14f;
 
     public TilePosition Position { get; private set; }
 
@@ -22,12 +40,17 @@ public class TileView : MonoBehaviour
 
 
     private BoxCollider _collider;
-    private Vector3 _visualBaseScale;
+    private Vector3 _highlightBaseScale;
+    private Vector3 _attackBaseScale;
+    private Vector3 _dangerBaseScale;
     private Vector3 _hoverBaseScale;
-    private float _visualMeasuredSize = 1f;
+    private float _highlightMeasuredSize = 1f;
     private float _hoverMeasuredSize = 1f;
+    private Vector3 _attackTargetScale;
+    private bool _isHovering;
+    private Sequence _attackPopSeq;
 
-
+    #region Lifecycle
     private void Awake()
     {
         _collider = GetComponent<BoxCollider>();
@@ -41,8 +64,18 @@ public class TileView : MonoBehaviour
         }
 
         // 在改動 scale 之前，先記下 prefab 的原始 scale 與實際尺寸
-        _visualBaseScale = _visual.localScale;
-        _visualMeasuredSize = MeasureSizeXZ(_visual);
+        _highlightBaseScale = _highlight.localScale;
+        _highlightMeasuredSize = MeasureSizeXZ(_highlight);
+
+        if (_attack != null)
+        {
+            _attackBaseScale = _attack.localScale;
+            _attackTargetScale = _attackBaseScale;
+        }
+        else Debug.LogError("[TileView] 尚未指定 Attack 模型", this);
+
+        if (_danger != null) _dangerBaseScale = _danger.localScale;
+        else Debug.LogError("[TileView] 尚未指定 Danger 模型", this);
 
         if (_hoverIndicator != null)
         {
@@ -52,7 +85,7 @@ public class TileView : MonoBehaviour
         }
 
         // 常態隱身（同時會停用子物件上的 Collider）
-        _visual.gameObject.SetActive(false);
+        SetMarks(TileMarks.None);
     }
 
     [Inject]
@@ -66,12 +99,27 @@ public class TileView : MonoBehaviour
 
     private void Start() => ApplySize();
 
+    private void OnDestroy()
+    {
+        _attackPopSeq?.Kill();
+    }
+    #endregion
+
+    #region Core Methods
     private void ApplySize()
     {
         float size = _settings.TileVisualSize;
 
         // 等比縮放：不受旋轉影響，模型比例也不會變
-        _visual.localScale = _visualBaseScale * (size / _visualMeasuredSize);
+        // 三個標記共用同一倍率，保留 prefab 裡調好的相對大小與錯角
+        float factor = size / _highlightMeasuredSize;
+        _highlight.localScale = _highlightBaseScale * factor;
+        if (_attack != null)
+        {
+            _attackTargetScale = _attackBaseScale * factor;
+            _attack.localScale = _attackTargetScale;
+        }
+        if (_danger != null) _danger.localScale = _dangerBaseScale * factor;
 
         if (_hoverIndicator != null)
             _hoverIndicator.transform.localScale =
@@ -118,17 +166,61 @@ public class TileView : MonoBehaviour
     }
 
 
-    public void SetHighlight(bool on)
+    /// <summary>設定此格的標記。只要有任何標記，Highlight 一定同時顯示。</summary>
+    public void SetMarks(TileMarks marks)
     {
-        if (_visual.gameObject.activeSelf != on)
-            _visual.gameObject.SetActive(on);
+        bool showAttack = (marks & TileMarks.Attack) != 0;
+
+        SetActive(_highlight, marks != TileMarks.None);
+        SetActive(_attack, showAttack);
+        SetActive(_danger, (marks & TileMarks.Danger) != 0);
+
+        if (!showAttack)
+            ResetAttackPop();
     }
 
     public void SetHoverState(bool isHovering)
     {
+        if (_isHovering == isHovering) return;
+        _isHovering = isHovering;
+
         if (_hoverIndicator != null && _hoverIndicator.activeSelf != isHovering)
             _hoverIndicator.SetActive(isHovering);
+
+        if (isHovering && _attack != null && _attack.gameObject.activeSelf)
+            PlayAttackHoverPop();
     }
+
+    private static void SetActive(Transform target, bool on)
+    {
+        if (target != null && target.gameObject.activeSelf != on)
+            target.gameObject.SetActive(on);
+    }
+#endregion
+
+    #region Attack Hover Pop Animation
+    private void PlayAttackHoverPop()
+    {
+        _attackPopSeq?.Kill();
+        _attack.localScale = _attackTargetScale;
+
+        _attackPopSeq = DOTween.Sequence().SetLink(gameObject);
+        _attackPopSeq.Append(
+            _attack.DOScale(_attackTargetScale * _attackPopScale, _attackPopUpDuration)
+                .SetEase(Ease.OutQuad));
+        _attackPopSeq.Append(
+            _attack.DOScale(_attackTargetScale, _attackPopDownDuration)
+                .SetEase(Ease.OutBack));
+    }
+
+    private void ResetAttackPop()
+    {
+        _attackPopSeq?.Kill();
+        _attackPopSeq = null;
+        if (_attack != null)
+            _attack.localScale = _attackTargetScale;
+    }
+    #endregion
 
     public class Factory : PlaceholderFactory<TilePosition, Vector3, TileView> { }
 }

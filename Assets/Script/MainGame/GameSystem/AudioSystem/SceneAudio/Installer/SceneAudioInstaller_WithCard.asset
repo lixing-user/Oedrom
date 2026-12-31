@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 465fd6093aeaa4e40951f82efeb8121b, type: 3}
+  m_Name: SceneAudioInstaller_WithCard
+  m_EditorClassIdentifier: Assembly-CSharp::SceneAudioInstaller
+  _boardAudioProfile: {fileID: 11400000, guid: e6952ca4cc3c9bb489b7a1c8053fef34, type: 2}
+  _pieceAudioProfile: {fileID: 11400000, guid: c00854db0b4a88844b46dbe4015aef0a, type: 2}
+  _cardAudioProfile: {fileID: 11400000, guid: 0638f8cf43d389742b8ec41a69a7b873, type: 2}

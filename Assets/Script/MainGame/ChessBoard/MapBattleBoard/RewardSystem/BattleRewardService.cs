@@ -9,6 +9,7 @@ public interface IRewardService
     IEnumerable<ChessPiece> GetAvailableRewards();
     List<RewardUIData> GetRewardUIData(); // 增加數據轉換方法
     void ClaimCardReward(PieceID pieceId);
+    int GetMaxSelectableCount(int rewardCount);
 
     ResourceRewardData GenerateResourceRewards();
     void ClaimResourceRewards();
@@ -52,6 +53,12 @@ public class BattleRewardService : IRewardService
         }).ToList();
     }
 
+    // 最多可選數量 = 「可選棋子數」與「手牌剩餘空位」取較小值
+    public int GetMaxSelectableCount(int rewardCount)
+    {
+        return Mathf.Min(rewardCount, _handService.GetRemainingSlots());
+    }
+
     public void ClaimCardReward(PieceID pieceId)
     {
         // 1. 從待命區找到數據
@@ -60,6 +67,13 @@ public class BattleRewardService : IRewardService
 
         if (piece != null)
         {
+            // 手牌已滿時保留在待命區，否則 AddCard 會拒收，棋子卻仍被移除
+            if (!_handService.CanAddCard())
+            {
+                Debug.LogWarning($"[Service] 手牌已滿，棋子 {pieceId} 保留在待命區");
+                return;
+            }
+
             // 2. 轉化為卡牌並加入手牌
             var card = _cardSpawner.SpawnCardFromPiece(piece, GameMode.Mode3D);
             _handService.AddCard(card);

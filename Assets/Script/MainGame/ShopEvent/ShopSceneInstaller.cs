@@ -50,6 +50,7 @@ public class ShopSceneInstaller : MonoInstaller
         #region Signals Binding
         Container.DeclareSignal<ShopSectionChangedSignal>().OptionalSubscriber();
         Container.DeclareSignal<ShopItemClickedSignal>().OptionalSubscriber();
+        Container.DeclareSignal<ShopCardDragSignal>().OptionalSubscriber();
         Container.DeclareSignal<RequestSectionChangeSignal>().OptionalSubscriber();
         Container.DeclareSignal<RequestLootBattleSignal>().OptionalSubscriber();
         Container.DeclareSignal<RequestAddSellItemSignal>().OptionalSubscriber();

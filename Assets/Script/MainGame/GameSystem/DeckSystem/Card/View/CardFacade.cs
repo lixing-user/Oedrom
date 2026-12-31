@@ -75,6 +75,10 @@ namespace ChessPieceCardProduction
             if (_movement != null)
                 _movement.enabled = interactable;
         }
+
+        public void SetHovered(bool on) { if (_view != null) _view.SetHovered(on); }
+        public void SetDimmed(bool on, bool immediate = false)
+        { if (_view != null) _view.SetDimmed(on, immediate); }
         #endregion
 
         #region Domain 查詢（供其他系統使用）

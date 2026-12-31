@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StoryChapterConfig
   chapterId: FinalBattle_Script_02
   chapterName: FinalBattle02
-  dialogueFile: {fileID: 4900000, guid: a8b5eed77c625c84c8ca82875df5d84f, type: 3}
+  dialogueFile: {fileID: 4900000, guid: 3129c9555edb37940b0d82485d1db1ff, type: 3}
   initialBackground: BG_Battlefield
   backgroundSprite:
   - backgroundName: BG_Battlefield

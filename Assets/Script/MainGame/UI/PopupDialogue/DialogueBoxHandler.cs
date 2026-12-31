@@ -20,6 +20,9 @@ public class DialogueBoxHandler : IDialogueBoxManager
         _currentLineIndex = 0;
         _state = DialogueBoxState.Playing;
         OnLineChanged?.Invoke(_currentLineIndex); // 通知 Presenter，我不直接改 View
+
+        int subCount = OnLineChanged?.GetInvocationList().Length ?? 0;
+        Debug.Log($"[DialogueBoxHandler] Load() | ID: {GetHashCode()} | 訂閱數: {subCount}");
     }
 
 

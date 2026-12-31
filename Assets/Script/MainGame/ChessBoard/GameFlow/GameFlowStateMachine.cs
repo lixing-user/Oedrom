@@ -30,6 +30,7 @@ public class GameFlowStateMachine : IInitializable, IDisposable
 
     /// 回合數據
     private int _turnNumber = 0;
+    private int _transitionVersion = 0;
     private Team _previousTeam = Team.White;
 
 
@@ -39,10 +40,6 @@ public class GameFlowStateMachine : IInitializable, IDisposable
         InitializeStates();
 
         _turnManager.StartGame();
-        //_signalBus.Fire(new GameStartedSignal(
-        //Team.White,
-        //UnityEngine.SceneManagement.SceneManager.GetActiveScene().name
-        //));
 
         ChangeState(GameFlow.Setup);
     }
@@ -69,6 +66,8 @@ public class GameFlowStateMachine : IInitializable, IDisposable
 
     public void ChangeState(GameFlow newFlow)
     {
+        int myVersion = ++_transitionVersion;
+
         // 退出當前狀態
         _currentState?.OnExit(this);
 
@@ -82,8 +81,12 @@ public class GameFlowStateMachine : IInitializable, IDisposable
         // 確定新的回合歸屬
         Team newTeam = DetermineTeam(newFlow);
 
+        // 只有真正進入玩家/敵方回合時，才更新回合歸屬並發送 TurnChangedSignal
+        // 避免剛進場進入 Setup（或進 GameEnd）時提早觸發「你的回合」橫幅
+        bool isTurnFlow = newFlow == GameFlow.PlayerTurn || newFlow == GameFlow.EnemyTurn;
+
         // 更新 TurnManager（觸發 TurnManager 的 OnTurnChanged Event）
-        if (newTeam != _turnManager.CurrentTurn || _previousFlow == GameFlow.Setup)
+        if (isTurnFlow && (newTeam != _turnManager.CurrentTurn || _previousFlow == GameFlow.Setup))
         {
             ((TurnManager)_turnManager).SetTurn(newTeam);
 
@@ -112,6 +115,11 @@ public class GameFlowStateMachine : IInitializable, IDisposable
 
         // 進入新狀態
         _currentState.OnEnter(this);
+
+        if (_transitionVersion == myVersion)
+        {
+            _signalBus.Fire(new FlowEnteredSignal(_currentFlow, _previousFlow));
+        }
     }
 
 

@@ -23,35 +23,45 @@ public class HandService : IHandService
         }
 
         _hand.AddCard(card);
-
-        _eventDispatcher.Dispatch(_hand.DomainEvents);
-        _hand.ClearEvents();
+        DispatchAndClearEvents();
     }
 
     public void RemoveCard(CardID cardId, RemovalReason reason)
     {
         _hand.RemoveCard(cardId, reason);
+        DispatchAndClearEvents();
+    }
 
-        _eventDispatcher.Dispatch(_hand.DomainEvents);
-        _hand.ClearEvents();
+    public void RemoveCards(IEnumerable<CardID> cardIds, RemovalReason reason)
+    {
+        if (cardIds == null) return;
+
+        try
+        {
+            foreach (var cardId in cardIds.ToList())   // 快照
+                _hand.RemoveCard(cardId, reason);
+        }
+        finally
+        {
+            DispatchAndClearEvents();   // 中途失敗也要通知 UI
+        }
     }
 
     public void RepairCard(CardID cardId)
     {
         _hand.RepairCard(cardId);
-
-        _eventDispatcher.Dispatch(_hand.DomainEvents);
-        _hand.ClearEvents();
+        DispatchAndClearEvents();
     }
 
 
-    public void EnforceHandLimit()
+    /// <summary>
+    /// 依據目前民心同步 HandDeck 的 MaxSize（不主動棄牌，允許暫時超額）
+    /// </summary>
+    public void SyncHandLimit()
     {
         int newMaxSize = GetMaxHandSize();
         _hand.UpdateMaxSize(newMaxSize);
-
-        _eventDispatcher.Dispatch(_hand.DomainEvents);
-        _hand.ClearEvents();
+        DispatchAndClearEvents();
     }
 
     public void ResetHand()
@@ -63,8 +73,16 @@ public class HandService : IHandService
             _hand.RemoveCard(card.CardId, RemovalReason.Discarded);
         }
 
-        _eventDispatcher.Dispatch(_hand.DomainEvents);
-        _hand.ClearEvents();
+        DispatchAndClearEvents();
+    }
+
+    private void DispatchAndClearEvents()
+    {
+        if (_hand.DomainEvents.Count == 0) return;
+
+        var events = _hand.DomainEvents.ToList();
+        _hand.ClearEvents();                    // 先清，再派發
+        _eventDispatcher.Dispatch(events);
     }
     #endregion
 
@@ -111,6 +129,9 @@ public class HandService : IHandService
 
     #region Query Methods (for UI and other systems)
     public bool CanAddCard() => _hand.Cards.Count < _hand.MaxSize;
+    public int GetRemainingSlots() => Mathf.Max(0, _hand.MaxSize - _hand.Cards.Count);
+    public int GetOverflowCount() => _hand.OverflowCount;
+    public bool IsOverHandLimit() => _hand.IsOverLimit;
     public IReadOnlyList<HandCard> GetHandCards() => _hand.Cards;
 
     // 業務規則：依人氣決定手牌上限  
@@ -147,9 +168,15 @@ public interface IHandService
 
     void AddCard(HandCard card);
     void RemoveCard(CardID cardId, RemovalReason reason);
+    void RemoveCards(IEnumerable<CardID> cardIds, RemovalReason reason);
     void RepairCard(CardID cardId);
+    void SyncHandLimit();
     void ResetHand();
+    
     bool CanAddCard();
+    int GetRemainingSlots();
+    int GetOverflowCount();
+    bool IsOverHandLimit();
 
     List<CardDTO> CreateHandSnapshot();
     void RestoreFromSnapshot(List<CardDTO> snapshotCards);

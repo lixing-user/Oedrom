@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da92b7806bf56f4459ffea8b11f51677, type: 3}
+  m_Name: GeneralBoardImpactProfile
+  m_EditorClassIdentifier: Assembly-CSharp::BoardImpactProfile
+  _pieceWeights:
+  - PieceType: 1
+    Weight: 0.65
+  - PieceType: 3
+    Weight: 1.05
+  - PieceType: 4
+    Weight: 1
+  - PieceType: 2
+    Weight: 1.35
+  - PieceType: 5
+    Weight: 1.45
+  - PieceType: 6
+    Weight: 1.55
+  _minDistanceFactor: 0.75
+  _maxDistanceFactor: 3.25
+  _captureMultiplier: 1.6
+  _shockwaveRadius: 7
+  _waveDelayPerUnit: 0.035
+  _maxJoltHeight: 0.18
+  _maxTiltAngle: 6.5
+  _joltDuration: 0.22
+  _minEffectiveFalloff: 0.12
+  _cameraImpulseScale: 0.18
+  _dustScaleBase: 0.85
+  _dustScalePerForce: 0.35
